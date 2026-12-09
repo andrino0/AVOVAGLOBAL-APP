@@ -18,7 +18,7 @@
     </a>
     <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu" aria-expanded="false">☰</button>
     <nav id="mainNav">
-      <a href="#inicio">Início</a><a href="#pilares">Pilares</a><a href="#projetos">Projetos</a><a href="#participar">Participar</a>
+      <a href="#inicio">Início</a><a href="#pilares">Pilares</a><a href="#projetos">Projetos</a><a href="#participar">Participar</a><a href="#conta">Entrar / Cadastrar</a>
     </nav>
   </header>
   <main>
@@ -54,8 +54,43 @@
       <div><span class="eyebrow">FAÇA PARTE</span><h2>Boas ideias crescem quando caminhamos juntos.</h2><p>Estamos construindo uma rede de pessoas, organizações e instituições interessadas em colaborar com iniciativas de impacto social.</p></div>
       <a class="primary-btn" href="mailto:avovaglobal@gmail.com?subject=Quero%20conhecer%20a%20AVOVA%20GLOBAL">Entre em contato</a>
     </section>
+    <section class="section auth-section" id="conta">
+      <div class="section-heading"><span class="eyebrow">SUA CONTA AVOVA</span><h2>Entre ou faça seu cadastro</h2><p>Crie sua conta gratuita para participar das iniciativas da AVOVA GLOBAL.</p></div>
+      <div class="auth-card">
+        <div id="authSignedOut">
+          <div class="auth-tabs">
+            <button type="button" class="auth-tab active" id="showSignup">Criar cadastro</button>
+            <button type="button" class="auth-tab" id="showLogin">Já tenho conta</button>
+          </div>
+          <form id="signupForm" class="auth-form">
+            <label for="signupName">Nome completo</label><input id="signupName" type="text" autocomplete="name" required maxlength="100" placeholder="Seu nome">
+            <label for="signupEmail">E-mail</label><input id="signupEmail" type="email" autocomplete="email" required placeholder="seuemail@exemplo.com">
+            <label for="signupPassword">Criar senha</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="6" required placeholder="Mínimo de 6 caracteres">
+            <button class="primary-btn auth-submit" type="submit">Criar minha conta</button>
+          </form>
+          <form id="loginForm" class="auth-form" hidden>
+            <label for="loginEmail">E-mail</label><input id="loginEmail" type="email" autocomplete="email" required placeholder="seuemail@exemplo.com">
+            <label for="loginPassword">Senha</label><input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Sua senha">
+            <button class="primary-btn auth-submit" type="submit">Entrar</button>
+            <button class="text-btn" id="forgotPassword" type="button">Esqueci minha senha</button>
+          </form>
+        </div>
+        <div id="authSignedIn" hidden>
+          <p class="signed-in-label">Você está conectado(a) à AVOVA GLOBAL.</p>
+          <h3 id="signedInName"></h3>
+          <p id="signedInEmail" class="muted-text"></p>
+          <form id="updatePasswordForm" class="auth-form" hidden>
+            <label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="6" required autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
+            <button class="primary-btn auth-submit" type="submit">Salvar nova senha</button>
+          </form>
+          <button class="secondary-btn auth-submit" id="logoutButton" type="button">Sair da conta</button>
+        </div>
+        <p id="authMessage" class="auth-message" role="status" aria-live="polite"></p>
+      </div>
+    </section>
   </main>
   <footer><div class="footer-links"><a href="https://is.gd/avovaweb">Acessar versão WEB</a><a href="https://is.gd/appavova">Baixar aplicativo</a></div><p><strong>AVOVA GLOBAL</strong> — Um novo caminho para um futuro melhor.</p><p>Desenvolvido por Andrino Morales Botelho</p><small>© 2026 AVOVA GLOBAL. Todos os direitos reservados.</small><a href="mailto:avovaglobal@gmail.com">avovaglobal@gmail.com</a></footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
 </body>
 </html>
