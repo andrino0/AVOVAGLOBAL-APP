@@ -1,1 +1,110 @@
-const toggle=document.getElementById("menuToggle");const nav=document.getElementById("mainNav");if(toggle&&nav){toggle.addEventListener("click",()=>{const open=nav.classList.toggle("open");toggle.setAttribute("aria-expanded",String(open));toggle.setAttribute("aria-label",open?"Fechar menu":"Abrir menu")});nav.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{nav.classList.remove("open");toggle.setAttribute("aria-expanded","false")}))}if("serviceWorker"in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}))}
+const toggle=document.getElementById("menuToggle");
+const nav=document.getElementById("mainNav");
+if(toggle&&nav){toggle.addEventListener("click",()=>{const open=nav.classList.toggle("open");toggle.setAttribute("aria-expanded",String(open));toggle.setAttribute("aria-label",open?"Fechar menu":"Abrir menu")});nav.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{nav.classList.remove("open");toggle.setAttribute("aria-expanded","false")}))}
+if("serviceWorker"in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}))}
+
+// AVOVA GLOBAL — Supabase Auth (somente chave pública publishable no navegador).
+const SUPABASE_URL="https://bfuvuwgeedxnbgatbbbl.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_DNkdAF32JHr-YzKh0wc2_w_t10dmxrA";
+const authMessage=document.getElementById("authMessage");
+const authSignedOut=document.getElementById("authSignedOut");
+const authSignedIn=document.getElementById("authSignedIn");
+const signupForm=document.getElementById("signupForm");
+const loginForm=document.getElementById("loginForm");
+const updatePasswordForm=document.getElementById("updatePasswordForm");
+let supabaseClient=null;
+let recoveryMode=false;
+
+function showMessage(message,type="info"){
+  if(!authMessage)return;
+  authMessage.textContent=message;
+  authMessage.className="auth-message "+type;
+}
+function setAuthView(user){
+  if(!authSignedOut||!authSignedIn)return;
+  authSignedOut.hidden=!!user;
+  authSignedIn.hidden=!user;
+  if(user){
+    const name=user.user_metadata?.display_name||user.user_metadata?.name||"Bem-vindo(a)!";
+    document.getElementById("signedInName").textContent=name;
+    document.getElementById("signedInEmail").textContent=user.email||"";
+  }
+}
+function setAuthTab(tab){
+  const signup=tab==="signup";
+  signupForm.hidden=!signup;
+  loginForm.hidden=signup;
+  document.getElementById("showSignup").classList.toggle("active",signup);
+  document.getElementById("showLogin").classList.toggle("active",!signup);
+  showMessage("");
+}
+function friendlyError(error){
+  const message=String(error?.message||"Ocorreu um erro. Tente novamente.");
+  if(/invalid login credentials/i.test(message))return "E-mail ou senha incorretos.";
+  if(/user already registered/i.test(message))return "Este e-mail já possui cadastro. Tente entrar.";
+  if(/password should be at least/i.test(message))return "A senha precisa ter pelo menos 6 caracteres.";
+  if(/email not confirmed/i.test(message))return "Confirme seu e-mail pelo link enviado antes de entrar.";
+  if(/rate limit/i.test(message))return "Muitas tentativas. Aguarde um pouco e tente novamente.";
+  return message;
+}
+if(window.supabase?.createClient){
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  document.getElementById("showSignup").addEventListener("click",()=>setAuthTab("signup"));
+  document.getElementById("showLogin").addEventListener("click",()=>setAuthTab("login"));
+  signupForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=signupForm.querySelector('button[type="submit"]');
+    button.disabled=true;showMessage("Criando sua conta...");
+    const name=document.getElementById("signupName").value.trim();
+    const email=document.getElementById("signupEmail").value.trim();
+    const password=document.getElementById("signupPassword").value;
+    const {data,error}=await supabaseClient.auth.signUp({
+      email,password,
+      options:{data:{display_name:name},emailRedirectTo:"https://andrino0.github.io/AVOVAGLOBAL-APP/"}
+    });
+    button.disabled=false;
+    if(error){showMessage(friendlyError(error),"error");return;}
+    if(data.session){setAuthView(data.user);showMessage("Cadastro realizado. Você já está conectado(a).","success");}
+    else{showMessage("Cadastro iniciado! Confira sua caixa de entrada e confirme seu e-mail para ativar a conta.","success");signupForm.reset();}
+  });
+  loginForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=loginForm.querySelector('button[type="submit"]');
+    button.disabled=true;showMessage("Verificando seus dados...");
+    const {data,error}=await supabaseClient.auth.signInWithPassword({
+      email:document.getElementById("loginEmail").value.trim(),
+      password:document.getElementById("loginPassword").value
+    });
+    button.disabled=false;
+    if(error){showMessage(friendlyError(error),"error");return;}
+    setAuthView(data.user);showMessage("Login realizado com sucesso!","success");
+  });
+  document.getElementById("forgotPassword").addEventListener("click",async()=>{
+    const email=document.getElementById("loginEmail").value.trim();
+    if(!email){showMessage("Digite seu e-mail no campo acima para receber o link de recuperação.","error");return;}
+    showMessage("Enviando solicitação...");
+    const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:"https://andrino0.github.io/AVOVAGLOBAL-APP/"});
+    if(error){showMessage(friendlyError(error),"error");return;}
+    showMessage("Se o endereço estiver cadastrado, você receberá um e-mail com as instruções para redefinir a senha.","success");
+  });
+  updatePasswordForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const password=document.getElementById("newPassword").value;
+    const {error}=await supabaseClient.auth.updateUser({password});
+    if(error){showMessage(friendlyError(error),"error");return;}
+    recoveryMode=false;updatePasswordForm.hidden=true;updatePasswordForm.reset();
+    showMessage("Senha alterada com sucesso!","success");
+  });
+  document.getElementById("logoutButton").addEventListener("click",async()=>{
+    const {error}=await supabaseClient.auth.signOut();
+    if(error){showMessage(friendlyError(error),"error");return;}
+    setAuthView(null);setAuthTab("login");showMessage("Você saiu da sua conta.","success");
+  });
+  supabaseClient.auth.onAuthStateChange((event,session)=>{
+    if(event==="PASSWORD_RECOVERY"){recoveryMode=true;setAuthView(session?.user||null);updatePasswordForm.hidden=false;showMessage("Defina sua nova senha abaixo.");}
+    else if(event==="SIGNED_IN"||event==="INITIAL_SESSION"){setAuthView(session?.user||null);}
+    else if(event==="SIGNED_OUT"){setAuthView(null);}
+  });
+}else{
+  showMessage("Não foi possível carregar o serviço de cadastro. Verifique sua conexão e atualize a página.","error");
+}
