@@ -1,6 +1,6 @@
 {
-  "version": "1.1.7",
-  "title": "Atualização do AVOVA GLOBAL",
-  "message": "A versão 1.1.7 do AVOVA GLOBAL já está disponível, com menu flutuante agora fecha automaticamente ao tocar fora dele, além de fechar ao selecionar uma opção ou rolar a tela. Toque no botão abaixo para atualizar o aplicativo.",
+  "version": "1.1.8",
+  "title": "Novos módulos de participação",
+  "message": "O AVOVA GLOBAL ganhou áreas iniciais para AVOVA Educa, AVOVA Planeta, AVOVA Digital e AVOVA Protege. Atualize para conhecer e registrar seu interesse em participar.",
   "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk"
 }
