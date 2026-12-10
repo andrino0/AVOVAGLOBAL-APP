@@ -58,11 +58,14 @@ jobs:
         working-directory: android
         run: gradle --no-daemon assembleRelease
 
+      - name: Prepare fixed download filename
+        run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
+
       - name: Publish official APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || github.ref_name }}
           name: AVOVA GLOBAL ${{ inputs.release_tag || github.ref_name }}
           target_commitish: main
-          files: android/app/build/outputs/apk/release/app-release.apk
+          files: android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
           make_latest: true
