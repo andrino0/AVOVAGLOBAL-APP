@@ -108,3 +108,37 @@ if(window.supabase?.createClient){
 }else{
   showMessage("Não foi possível carregar o serviço de cadastro. Verifique sua conexão e atualize a página.","error");
 }
+
+
+// Versão instalada e aviso de atualização via manifesto remoto.
+const AVOVA_APP_VERSION="1.0.8";
+const updateBell=document.getElementById("updateBell");
+const updateNotice=document.getElementById("updateNotice");
+const updateBellDot=document.getElementById("updateBellDot");
+const updateNoticeTitle=document.getElementById("updateNoticeTitle");
+const updateNoticeText=document.getElementById("updateNoticeText");
+const updateDownloadButton=document.getElementById("updateDownloadButton");
+const closeUpdateNotice=document.getElementById("closeUpdateNotice");
+const versionFooter=document.getElementById("appVersionFooter");
+if(versionFooter)versionFooter.textContent="Versão do aplicativo: "+AVOVA_APP_VERSION;
+let avovaUpdateAvailable=false;
+async function checkAvovaUpdate(){
+  try{
+    const response=await fetch("https://andrino0.github.io/AVOVAGLOBAL-APP/app-update.json?ts="+Date.now(),{cache:"no-store"});
+    if(!response.ok)throw new Error("manifesto indisponível");
+    const update=await response.json();
+    const current=AVOVA_APP_VERSION.split(".").map(Number),latest=String(update.version||AVOVA_APP_VERSION).split(".").map(Number);
+    avovaUpdateAvailable=latest.some((n,i)=>n>(current[i]||0)) && !latest.every((n,i)=>n===(current[i]||0));
+    if(updateBellDot)updateBellDot.hidden=!avovaUpdateAvailable;
+    if(avovaUpdateAvailable){
+      if(updateNoticeTitle)updateNoticeTitle.textContent=update.title||"Atualização do AVOVA GLOBAL";
+      if(updateNoticeText)updateNoticeText.textContent=update.message||"Uma nova versão do aplicativo está disponível.";
+      if(updateDownloadButton){updateDownloadButton.href=update.apk_url||"https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk";updateDownloadButton.hidden=false;}
+    }
+  }catch(error){console.warn("Não foi possível verificar atualizações do AVOVA GLOBAL.",error);}
+}
+if(updateBell&&updateNotice){
+  updateBell.addEventListener("click",()=>{updateNotice.hidden=!updateNotice.hidden;updateBell.setAttribute("aria-expanded",String(!updateNotice.hidden));if(!updateNotice.hidden&&!avovaUpdateAvailable){if(updateNoticeTitle)updateNoticeTitle.textContent="AVOVA GLOBAL atualizado";if(updateNoticeText)updateNoticeText.textContent="Você está utilizando a versão "+AVOVA_APP_VERSION+".";if(updateDownloadButton)updateDownloadButton.hidden=true;}});
+  closeUpdateNotice?.addEventListener("click",()=>{updateNotice.hidden=true;updateBell.setAttribute("aria-expanded","false");});
+  checkAvovaUpdate();
+}
