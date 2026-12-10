@@ -1,30 +1,30 @@
 document.querySelectorAll("[data-toggle-password]").forEach(button=>{button.addEventListener("click",()=>{const input=document.getElementById(button.dataset.togglePassword);if(!input)return;const reveal=input.type==="password";input.type=reveal?"text":"password";button.textContent=reveal?"Ocultar":"Mostrar";button.setAttribute("aria-label",reveal?"Ocultar senha":"Mostrar senha");button.setAttribute("aria-pressed",String(reveal));});});
-// Menu flutuante: fecha automaticamente ao rolar a página.
+
+// Navegação do aplicativo: segue a mecânica do site, preservando os links próprios.
+const pageHeader=document.querySelector(".topbar");
+const floatingMenu=document.getElementById("floating-menu");
+const floatingToggle=document.getElementById("floating-menu-toggle");
+const floatingLinks=document.querySelectorAll("#floating-menu-panel a");
 function closeFloatingMenu(){
  floatingMenu?.classList.remove("open");
  floatingToggle?.setAttribute("aria-expanded","false");
 }
-window.addEventListener("scroll",closeFloatingMenu,{passive:true});
-document.addEventListener("scroll",closeFloatingMenu,{passive:true,capture:true});
-// Menu flutuante do aplicativo: botão sempre acessível e painel abre por toque.
-const floatingMenu=document.getElementById("floating-menu");
-const floatingToggle=document.getElementById("floating-menu-toggle");
-const floatingLinks=document.querySelectorAll("#floating-menu-panel a");
+function updateFloatingMenu(){
+ if(!pageHeader||!floatingMenu)return;
+ const headerBottom=pageHeader.getBoundingClientRect().bottom;
+ floatingMenu.classList.toggle("visible",headerBottom<0);
+ if(headerBottom>=0)closeFloatingMenu();
+}
 floatingToggle?.addEventListener("click",()=>{
  const open=!floatingMenu.classList.contains("open");
  floatingMenu.classList.toggle("open",open);
  floatingToggle.setAttribute("aria-expanded",String(open));
 });
-floatingLinks.forEach(link=>link.addEventListener("click",()=>{
- floatingMenu?.classList.remove("open");
- floatingToggle?.setAttribute("aria-expanded","false");
-}));
-document.addEventListener("keydown",event=>{
- if(event.key==="Escape"){
-  floatingMenu?.classList.remove("open");
-  floatingToggle?.setAttribute("aria-expanded","false");
- }
-});
+floatingLinks.forEach(link=>link.addEventListener("click",closeFloatingMenu));
+document.addEventListener("keydown",event=>{if(event.key==="Escape")closeFloatingMenu();});
+window.addEventListener("scroll",updateFloatingMenu,{passive:true});
+window.addEventListener("resize",updateFloatingMenu);
+updateFloatingMenu();
 
 // // AVOVA GLOBAL — Supabase Auth (somente chave pública publishable no navegador).
 const SUPABASE_URL="https://bfuvuwgeedxnbgatbbbl.supabase.co";
