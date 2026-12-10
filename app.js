@@ -5,22 +5,28 @@ const pageHeader=document.querySelector(".topbar");
 const floatingMenu=document.getElementById("floating-menu");
 const floatingToggle=document.getElementById("floating-menu-toggle");
 const floatingLinks=document.querySelectorAll("#floating-menu-panel a");
+function closeFloatingMenu(){
+ floatingMenu?.classList.remove("open");
+ floatingToggle?.setAttribute("aria-expanded","false");
+}
 function updateFloatingMenu(){
  if(!pageHeader||!floatingMenu)return;
  const headerBottom=pageHeader.getBoundingClientRect().bottom;
  floatingMenu.classList.toggle("visible",headerBottom<0);
- if(headerBottom>=0){floatingMenu.classList.remove("open");floatingToggle?.setAttribute("aria-expanded","false");}
+ if(headerBottom>=0){closeFloatingMenu();}
 }
 floatingToggle?.addEventListener("click",()=>{
  const open=floatingMenu.classList.toggle("open");
  floatingToggle.setAttribute("aria-expanded",String(open));
 });
-floatingLinks.forEach(link=>link.addEventListener("click",()=>{
- floatingMenu.classList.remove("open");
- floatingToggle?.setAttribute("aria-expanded","false");
-}));
+floatingLinks.forEach(link=>link.addEventListener("click",closeFloatingMenu));
+document.addEventListener("pointerdown",event=>{
+ if(!floatingMenu?.classList.contains("open"))return;
+ if(floatingMenu.contains(event.target))return;
+ closeFloatingMenu();
+},true);
 document.addEventListener("keydown",event=>{
- if(event.key==="Escape"){floatingMenu?.classList.remove("open");floatingToggle?.setAttribute("aria-expanded","false");}
+ if(event.key==="Escape")closeFloatingMenu();
 });
 window.addEventListener("scroll",updateFloatingMenu,{passive:true});
 window.addEventListener("resize",updateFloatingMenu);
@@ -134,7 +140,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.1.2";
+const AVOVA_APP_VERSION="1.1.7";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
