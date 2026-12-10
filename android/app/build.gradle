@@ -10,8 +10,24 @@ android {
         applicationId 'org.avovaglobal.app'
         minSdk 23
         targetSdk 35
-        versionCode 2
-        versionName '1.0.1'
+        versionCode 3
+        versionName '1.0.2'
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('AVOVA_KEYSTORE_PATH') ?: 'avova-upload.jks')
+            storePassword System.getenv('AVOVA_STORE_PASSWORD')
+            keyAlias System.getenv('AVOVA_KEY_ALIAS')
+            keyPassword System.getenv('AVOVA_KEY_PASSWORD')
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig signingConfigs.release
+            minifyEnabled false
+        }
     }
 }
 
