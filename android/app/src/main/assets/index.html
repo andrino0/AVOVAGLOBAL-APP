@@ -17,10 +17,14 @@
       <span>AVOVA <b>GLOBAL</b></span>
     </a>
     <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu" aria-expanded="false">☰</button>
+    <button class="update-bell" id="updateBell" type="button" aria-label="Verificar atualizações" aria-expanded="false" title="Atualizações">🔔<span id="updateBellDot" class="update-bell-dot" hidden></span></button>
+
     <nav id="mainNav">
       <a href="#inicio">Início</a><a href="#pilares">Pilares</a><a href="#avova-bem">AVOVA Bem</a><a href="#pilares">Pilares</a><a href="#projetos">Projetos</a><a href="#participar">Participar</a><a href="#conta">Entrar / Cadastrar</a>
     </nav>
   </header>
+
+  <aside class="update-notice" id="updateNotice" hidden aria-live="polite"><div><strong id="updateNoticeTitle">Atualizações do AVOVA GLOBAL</strong><p id="updateNoticeText">Verificando atualizações...</p><a id="updateDownloadButton" class="primary-btn" href="https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk" hidden>Baixar atualização</a></div><button id="closeUpdateNotice" type="button" aria-label="Fechar aviso">×</button></aside>
   <main>
     <section class="hero" id="inicio">
       <div class="hero-content">
@@ -152,7 +156,7 @@
       </div>
     </section>
   </main>
-  <footer><div class="footer-links"><a href="#inicio">Início</a><a href="#significado">Significado</a><a href="#pilares">Pilares</a><a href="#compromissos">Compromissos</a><a href="#conta">Minha conta</a></div><p><strong>AVOVA GLOBAL</strong> — Um novo caminho para um futuro melhor.</p><p>Desenvolvido por Andrino Morales Botelho</p><small>© 2026 AVOVA GLOBAL. Todos os direitos reservados.</small><a href="mailto:avovaglobal@gmail.com">avovaglobal@gmail.com</a></footer>
+  <footer><div class="footer-links"><a href="#inicio">Início</a><a href="#significado">Significado</a><a href="#pilares">Pilares</a><a href="#compromissos">Compromissos</a><a href="#conta">Minha conta</a></div><p><strong>AVOVA GLOBAL</strong> — Um novo caminho para um futuro melhor.</p><p>Desenvolvido por Andrino Morales Botelho</p><small id="appVersionFooter">Versão do aplicativo: 1.0.8</small><small>© 2026 AVOVA GLOBAL. Todos os direitos reservados.</small><a href="mailto:avovaglobal@gmail.com">avovaglobal@gmail.com</a></footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
   <script src="./bem.js"></script>
