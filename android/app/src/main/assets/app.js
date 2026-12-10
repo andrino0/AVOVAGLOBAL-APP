@@ -1,4 +1,11 @@
 document.querySelectorAll("[data-toggle-password]").forEach(button=>{button.addEventListener("click",()=>{const input=document.getElementById(button.dataset.togglePassword);if(!input)return;const reveal=input.type==="password";input.type=reveal?"text":"password";button.textContent=reveal?"Ocultar":"Mostrar";button.setAttribute("aria-label",reveal?"Ocultar senha":"Mostrar senha");button.setAttribute("aria-pressed",String(reveal));});});
+// Menu flutuante: fecha automaticamente ao rolar a página.
+function closeFloatingMenu(){
+ floatingMenu?.classList.remove("open");
+ floatingToggle?.setAttribute("aria-expanded","false");
+}
+window.addEventListener("scroll",closeFloatingMenu,{passive:true});
+document.addEventListener("scroll",closeFloatingMenu,{passive:true,capture:true});
 // Menu flutuante do aplicativo: botão sempre acessível e painel abre por toque.
 const floatingMenu=document.getElementById("floating-menu");
 const floatingToggle=document.getElementById("floating-menu-toggle");
@@ -127,7 +134,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.1.2";
+const AVOVA_APP_VERSION="1.1.5";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
