@@ -42,3 +42,59 @@
 
 /* Identificação da versão e central de atualizações */
 .update-bell{position:relative;border:1px solid #52c9ec88;background:#0b2445;color:#fff;border-radius:999px;min-width:42px;height:42px;padding:0 12px;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;margin-left:12px;flex-shrink:0}.update-bell-label{font-size:12px;font-weight:800;letter-spacing:.2px}.update-bell-dot{position:absolute;right:1px;top:1px;width:10px;height:10px;border-radius:50%;background:#ff625e;border:2px solid #071b3b}.update-notice{position:fixed;z-index:50;top:86px;right:16px;width:min(390px,calc(100vw - 32px));padding:18px;background:#0b2445;border:1px solid #52c9ec88;border-radius:13px;box-shadow:0 14px 42px #0008;color:#f4f8ff;display:flex;gap:12px;justify-content:space-between}.update-notice[hidden]{display:none}.update-notice p{color:#b8c8dc;margin:8px 0 12px;font-size:14px}.update-notice .primary-btn{margin:0;display:inline-block}.update-notice>button{align-self:flex-start;background:transparent;border:0;color:#fff;font-size:25px;cursor:pointer;line-height:1}footer #appVersionFooter{display:block;margin-top:8px;color:#b8c8dc;font-weight:700}@media(max-width:760px){.update-bell{margin-left:auto;margin-right:8px}.update-notice{top:76px}}
+
+
+/* AVOVA GLOBAL 1.1.0 — identidade visual alinhada ao site institucional */
+:root{--navy:#06264A;--blue:#168FD0;--cyan:#42C5F5;--green:#42C5F5;--white:#EAF4FF;--muted:#B7C9DC}
+html{scroll-padding-top:24px}
+body{background:#071B33;color:#EAF4FF;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+.topbar{height:auto;min-height:148px;padding:12px 4% 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#041A33;border-bottom:1px solid #1A5B89;position:relative;z-index:12;backdrop-filter:none}
+.brand{display:flex;align-items:center;justify-content:center;gap:0;flex-shrink:0}
+.brand img{display:block;width:220px;height:auto;max-width:min(220px,68vw);object-fit:contain;border-radius:18px;box-shadow:0 12px 35px #0007;border:1px solid #168FD066}
+.update-bell{position:absolute;right:16px;top:16px;z-index:14;border:1px solid #42C5F588;background:#0B3157;color:#fff;border-radius:999px;min-width:42px;height:42px;padding:0 12px;font-size:18px;display:flex;align-items:center;justify-content:center;gap:7px;flex-shrink:0}
+.update-bell-label{font-size:12px;font-weight:800}
+#mainNav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:8px 10px;background:#031326;border:1px solid #2878A9;border-radius:5px;box-shadow:inset 0 0 0 1px #0B3157,0 4px 12px #0003;width:auto;max-width:100%}
+#mainNav a{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 13px;border:1px solid #1B5A88;border-radius:3px;background:linear-gradient(180deg,#0D3A66,#082A4D);color:#EAF4FF;text-decoration:none;font-size:12px;font-weight:750;white-space:normal}
+#mainNav a:hover,#mainNav a:focus-visible{background:linear-gradient(180deg,#168FD0,#0B5F91);border-color:#42C5F5;color:#fff;outline:none}
+.menu-toggle{display:none}
+.hero{min-height:unset;padding:76px 4%;color:#fff;background:radial-gradient(circle at 80% 25%,#168FD044,transparent 34%),linear-gradient(135deg,#041A33,#06264A 65%,#073B68)}
+.hero-grid{width:min(1100px,100%);margin:auto;display:grid;grid-template-columns:1.2fr .8fr;gap:35px;align-items:center}
+.hero-content{max-width:680px}
+.hero .eyebrow{color:#42C5F5;font-size:12px;letter-spacing:.2em}
+.hero h1{font-size:clamp(38px,5.8vw,66px);line-height:1.05;letter-spacing:-1.5px;margin:14px 0}
+.hero p{font-size:18px;color:#D8E9F5;max-width:650px}
+.hero-image{width:min(440px,100%);margin:auto}
+.hero-image img{display:block;width:100%;height:auto;object-fit:contain;border-radius:18px;box-shadow:0 18px 55px #0008;border:1px solid #168FD066}
+.hero-content small{display:block;color:#B7C9DC;margin-top:22px}
+.section,.projects{padding:72px 4%}
+.section-heading h2,.join h2{color:#fff}
+.pillar,.meaning-card,.bem-card,.project-card,.auth-card,.pelotas-panel,.commitment-grid article{background:#0B3157;border:1px solid #1B5A88;border-radius:18px}
+.pillar span,.project-card span{color:#42C5F5}
+.projects{background:#071F3A}
+.primary-btn{background:#42C5F5;color:#041A33;border-radius:30px}
+.secondary-btn{border-color:#42C5F5;border-radius:30px}
+footer{background:#031326;color:#C8D9E1}
+.floating-menu{position:fixed;right:18px;bottom:20px;z-index:40;display:none;flex-direction:column;align-items:flex-end;gap:9px}
+.floating-menu.visible{display:flex}
+.floating-menu-toggle{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:10px 17px;border:1px solid #42C5F5;border-radius:5px;background:linear-gradient(180deg,#0D3A66,#082A4D);color:#EAF4FF;font-size:12px;font-weight:800;letter-spacing:.05em;box-shadow:0 5px 18px #0008,inset 0 1px 0 #ffffff20;cursor:pointer}
+.floating-menu-toggle:before{content:"☰";font-size:17px;line-height:1}
+.floating-menu-panel{display:none;flex-direction:column;gap:6px;min-width:190px;padding:9px;background:#031326;border:1px solid #2878A9;border-radius:5px;box-shadow:0 8px 25px #0009}
+.floating-menu.open .floating-menu-panel{display:flex}
+.floating-menu-panel a{display:flex;align-items:center;min-height:38px;padding:8px 12px;border:1px solid #1B5A88;border-radius:3px;background:linear-gradient(180deg,#0D3A66,#082A4D);color:#EAF4FF;font-size:12px;font-weight:700;text-decoration:none}
+.floating-menu-panel a:hover{background:linear-gradient(180deg,#168FD0,#0B5F91);border-color:#42C5F5}
+@media(max-width:800px){
+ .topbar{min-height:unset;padding:10px 12px 12px;gap:9px}
+ .brand img{width:180px;max-width:62vw}
+ .update-bell{right:10px;top:10px;min-width:40px;height:40px;padding:0 9px}
+ #mainNav{display:flex;width:100%;flex-direction:row;flex-wrap:wrap;align-items:stretch;justify-content:center;gap:7px;padding:8px 6px 4px;white-space:normal;overflow:visible}
+ #mainNav a{display:flex;flex:1 1 calc(50% - 7px);max-width:calc(50% - 4px);min-width:0;min-height:40px;align-items:center;justify-content:center;padding:9px 7px;font-size:12px;text-align:center;overflow-wrap:anywhere}
+ .hero{padding:56px 20px}
+ .hero-grid{grid-template-columns:1fr;gap:26px}
+ .hero-image{width:min(340px,92%)}
+ .hero-content{text-align:center;margin:auto}
+ .hero-actions{justify-content:center}
+ .floating-menu{right:12px;bottom:14px}
+ .floating-menu-panel{min-width:min(210px,calc(100vw - 24px))}
+ .update-notice{top:12px}
+}
+@media(max-width:480px){.hero{padding:48px 18px}.hero-image{width:min(300px,90%)}.section,.projects{padding:55px 18px}}
