@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <application
+        android:icon="@drawable/avova_global_logo"
+        android:roundIcon="@drawable/avova_global_logo"
         android:allowBackup="false"
         android:label="AVOVA GLOBAL"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
