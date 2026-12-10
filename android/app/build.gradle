@@ -3,6 +3,7 @@ plugins {
     id 'com.google.gms.google-services'
 }
 
+// AVOVA GLOBAL 1.1.8 — inclui os módulos iniciais de participação.
 android {
     namespace 'org.avovaglobal.app'
     compileSdk 35
