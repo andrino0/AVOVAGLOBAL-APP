@@ -135,3 +135,48 @@ footer{background:#031326;color:#C8D9E1}
  .update-bell-label{display:none!important}
  .floating-menu{right:12px;bottom:14px}
 }
+
+
+/* AVOVA GLOBAL 1.1.5 — cabeçalho mobile sem sobreposição e menu recolhido */
+@media(max-width:800px){
+  .topbar{
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:14px!important;
+    min-height:0!important;
+    height:auto!important;
+    padding:16px 10px 14px!important;
+    overflow:visible!important;
+  }
+  .brand{
+    position:relative!important;
+    display:flex!important;
+    width:100%!important;
+    min-height:0!important;
+    justify-content:center!important;
+    align-items:center!important;
+    margin:0!important;
+    padding:0 48px!important;
+    z-index:2!important;
+  }
+  .brand img{
+    width:min(180px,56vw)!important;
+    max-width:100%!important;
+    height:auto!important;
+    max-height:96px!important;
+    object-fit:contain!important;
+  }
+  .update-bell{top:14px!important;right:10px!important;z-index:5!important}
+  #mainNav{
+    position:relative!important;
+    inset:auto!important;
+    display:flex!important;
+    width:100%!important;
+    max-width:100%!important;
+    margin:2px 0 0!important;
+    flex:0 0 auto!important;
+    z-index:1!important;
+  }
+}
