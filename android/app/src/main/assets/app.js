@@ -1,19 +1,11 @@
 document.querySelectorAll("[data-toggle-password]").forEach(button=>{button.addEventListener("click",()=>{const input=document.getElementById(button.dataset.togglePassword);if(!input)return;const reveal=input.type==="password";input.type=reveal?"text":"password";button.textContent=reveal?"Ocultar":"Mostrar";button.setAttribute("aria-label",reveal?"Ocultar senha":"Mostrar senha");button.setAttribute("aria-pressed",String(reveal));});});
-// Menu flutuante do aplicativo: aparece após rolar a página.
+// Menu flutuante do aplicativo: botão sempre acessível e painel abre por toque.
 const floatingMenu=document.getElementById("floating-menu");
 const floatingToggle=document.getElementById("floating-menu-toggle");
 const floatingLinks=document.querySelectorAll("#floating-menu-panel a");
-function updateFloatingMenu(){
- if(!floatingMenu)return;
- const shouldShow=window.scrollY>220;
- floatingMenu.classList.toggle("visible",shouldShow);
- if(!shouldShow){
-  floatingMenu.classList.remove("open");
-  floatingToggle?.setAttribute("aria-expanded","false");
- }
-}
 floatingToggle?.addEventListener("click",()=>{
- const open=floatingMenu.classList.toggle("open");
+ const open=!floatingMenu.classList.contains("open");
+ floatingMenu.classList.toggle("open",open);
  floatingToggle.setAttribute("aria-expanded",String(open));
 });
 floatingLinks.forEach(link=>link.addEventListener("click",()=>{
@@ -26,9 +18,6 @@ document.addEventListener("keydown",event=>{
   floatingToggle?.setAttribute("aria-expanded","false");
  }
 });
-window.addEventListener("scroll",updateFloatingMenu,{passive:true});
-window.addEventListener("resize",updateFloatingMenu);
-updateFloatingMenu();
 
 // // AVOVA GLOBAL — Supabase Auth (somente chave pública publishable no navegador).
 const SUPABASE_URL="https://bfuvuwgeedxnbgatbbbl.supabase.co";
