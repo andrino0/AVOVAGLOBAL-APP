@@ -8,6 +8,7 @@ import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.DownloadListener;
 import android.webkit.WebSettings;
 import android.view.ViewGroup;
 
@@ -45,8 +46,31 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String host = uri.getHost();
+                String path = uri.getPath() == null ? "" : uri.getPath();
                 if ("appassets.androidplatform.net".equals(host)) return false;
+                if (path.endsWith(".apk") || path.contains("/releases/latest/download/AVOVAGLOBAL.apk")) {
+                    openExternalDownload(uri);
+                    return true;
+                }
                 return false;
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                Uri uri = Uri.parse(url);
+                String path = uri.getPath() == null ? "" : uri.getPath();
+                if (path.endsWith(".apk") || path.contains("/releases/latest/download/AVOVAGLOBAL.apk")) {
+                    openExternalDownload(uri);
+                    return true;
+                }
+                return false;
+            }
+        });
+        webView.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            Uri uri = Uri.parse(url);
+            String path = uri.getPath() == null ? "" : uri.getPath();
+            if (path.endsWith(".apk") || "application/vnd.android.package-archive".equals(mimeType)) {
+                openExternalDownload(uri);
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
@@ -76,6 +100,15 @@ public class MainActivity extends Activity {
             webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
         } else {
             webView.restoreState(savedInstanceState);
+        }
+    }
+
+    private void openExternalDownload(Uri uri) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Exception ignored) {
         }
     }
 
