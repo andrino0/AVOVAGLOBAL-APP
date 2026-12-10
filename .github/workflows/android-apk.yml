@@ -1,41 +1,68 @@
-name: Build AVOVA GLOBAL Android APK
+name: Build and publish AVOVA GLOBAL Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Tag da versão oficial'
+        required: true
+        default: 'v1.0.2'
   push:
-    paths:
-      - 'android/**'
-      - '.github/workflows/android-apk.yml'
+    tags:
+      - 'v*'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
-  build:
+  release:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
           packages: 'platforms;android-35 build-tools;35.0.0'
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build test APK
+
+      - name: Restore permanent signing key
+        env:
+          AVOVA_KEYSTORE_BASE64: ${{ secrets.AVOVA_KEYSTORE_BASE64 }}
+          AVOVA_STORE_PASSWORD: ${{ secrets.AVOVA_STORE_PASSWORD }}
+          AVOVA_KEY_PASSWORD: ${{ secrets.AVOVA_KEY_PASSWORD }}
+          AVOVA_KEY_ALIAS: ${{ secrets.AVOVA_KEY_ALIAS }}
+        run: |
+          test -n "$AVOVA_KEYSTORE_BASE64"
+          test -n "$AVOVA_STORE_PASSWORD"
+          test -n "$AVOVA_KEY_PASSWORD"
+          test -n "$AVOVA_KEY_ALIAS"
+          echo "$AVOVA_KEYSTORE_BASE64" | base64 --decode > "$GITHUB_WORKSPACE/android/avova-upload.jks"
+          echo "AVOVA_KEYSTORE_PATH=$GITHUB_WORKSPACE/android/avova-upload.jks" >> "$GITHUB_ENV"
+          echo "AVOVA_KEY_ALIAS=$AVOVA_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "AVOVA_STORE_PASSWORD=$AVOVA_STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "AVOVA_KEY_PASSWORD=$AVOVA_KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK
         working-directory: android
-        run: gradle --no-daemon assembleDebug
-      - name: Upload test APK
-        uses: actions/upload-artifact@v4
+        run: gradle --no-daemon assembleRelease
+
+      - name: Publish official APK
+        uses: softprops/action-gh-release@v2
         with:
-          name: AVOVAGLOBAL-Android-test-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 14
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          name: AVOVA GLOBAL ${{ inputs.release_tag || github.ref_name }}
+          target_commitish: main
+          files: android/app/build/outputs/apk/release/app-release.apk
+          make_latest: true
