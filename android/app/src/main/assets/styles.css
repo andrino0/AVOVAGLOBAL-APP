@@ -120,3 +120,18 @@ footer{background:#031326;color:#C8D9E1}
  #mainNav a{display:inline-flex;flex:0 0 auto;max-width:none;min-width:max-content;min-height:36px;padding:7px 11px;font-size:12px;white-space:nowrap}
  .update-bell{right:10px;top:10px;width:42px;min-width:42px;height:42px;padding:0}
 }
+
+
+/* Ajuste definitivo do menu flutuante no app Android */
+.floating-menu{display:flex!important;z-index:1000;pointer-events:auto}
+.floating-menu-toggle{position:relative;z-index:1001;min-width:104px;min-height:48px;touch-action:manipulation}
+.floating-menu-panel{position:relative;z-index:1001;max-height:min(70vh,520px);overflow-y:auto;pointer-events:auto}
+.floating-menu.open .floating-menu-panel{display:flex!important}
+@media(max-width:800px){
+ .topbar{position:relative;min-height:unset;padding:12px 10px 12px;gap:10px}
+ #mainNav{display:flex!important;flex-direction:row;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;width:100%;max-width:100%;white-space:nowrap;scrollbar-width:thin}
+ #mainNav a{display:inline-flex;flex:0 0 auto;min-width:max-content;max-width:none;white-space:nowrap}
+ .update-bell{width:42px!important;min-width:42px!important;height:42px!important;padding:0!important;border-radius:50%!important;right:10px;top:10px}
+ .update-bell-label{display:none!important}
+ .floating-menu{right:12px;bottom:14px}
+}
