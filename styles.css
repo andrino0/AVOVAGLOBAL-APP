@@ -105,3 +105,18 @@ footer{background:#031326;color:#C8D9E1}
 
 /* Em celulares, o menu do cabeçalho permanece recolhido; o menu flutuante é usado após rolar a página. */
 @media(max-width:800px){#mainNav{display:none!important}}
+
+
+/* AVOVA GLOBAL — módulos de participação */
+.participation-section{background:linear-gradient(145deg,#071b33,#09294b)}
+.participation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:1000px;margin:0 auto 24px}
+.participation-card{padding:22px;background:#0b3157;border:1px solid #1b5a88;border-radius:14px}
+.participation-card span{color:#42c5f5;font-size:11px;font-weight:800;letter-spacing:.08em}
+.participation-card h3{margin:8px 0 4px;color:#fff}
+.participation-card p{margin:0;color:#b7c9dc;font-size:14px}
+.participation-panel{max-width:850px;margin:0 auto;padding:24px;background:#0b2445;border:1px solid #52c9ec55;border-radius:16px}
+.participation-panel h3{margin-top:0}
+.participation-panel>p{color:#b7c9dc}
+.participation-consent{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#d8e9f5}
+.participation-consent input{width:auto;min-height:auto;margin-top:4px}
+@media(max-width:650px){.participation-grid{grid-template-columns:1fr}.participation-panel{padding:17px}}
