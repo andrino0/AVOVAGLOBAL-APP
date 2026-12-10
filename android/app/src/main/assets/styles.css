@@ -180,3 +180,24 @@ footer{background:#031326;color:#C8D9E1}
     z-index:1!important;
   }
 }
+
+
+/* AVOVA GLOBAL — mecânica do menu do site, com navegação específica do app */
+@media(max-width:800px){
+  .topbar{position:relative!important;top:auto!important}
+  #mainNav{
+    display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;
+    align-items:stretch!important;justify-content:center!important;gap:7px!important;
+    overflow:visible!important;white-space:normal!important;padding:8px 4px 4px!important;
+  }
+  #mainNav a{
+    display:flex!important;flex:1 1 calc(50% - 7px)!important;max-width:calc(50% - 4px)!important;
+    min-width:0!important;min-height:40px!important;align-items:center!important;
+    justify-content:center!important;padding:9px 7px!important;white-space:normal!important;
+    text-align:center!important;overflow-wrap:anywhere!important;
+  }
+}
+.floating-menu{display:none!important}
+.floating-menu.visible{display:flex!important}
+.floating-menu.open .floating-menu-panel{display:flex!important}
+.floating-menu-panel{max-height:min(70vh,520px)!important;overflow-y:auto!important}
