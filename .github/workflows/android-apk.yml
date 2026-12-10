@@ -16,6 +16,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: avova-android-release
+  cancel-in-progress: true
+
 jobs:
   release:
     runs-on: ubuntu-latest
