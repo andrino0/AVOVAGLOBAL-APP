@@ -1,31 +1,36 @@
 document.querySelectorAll("[data-toggle-password]").forEach(button=>{button.addEventListener("click",()=>{const input=document.getElementById(button.dataset.togglePassword);if(!input)return;const reveal=input.type==="password";input.type=reveal?"text":"password";button.textContent=reveal?"Ocultar":"Mostrar";button.setAttribute("aria-label",reveal?"Ocultar senha":"Mostrar senha");button.setAttribute("aria-pressed",String(reveal));});});
-// Menu flutuante igual ao site institucional: aparece após sair do cabeçalho.
-const pageHeader=document.querySelector(".topbar");
+// Menu flutuante do aplicativo: aparece após rolar a página.
 const floatingMenu=document.getElementById("floating-menu");
 const floatingToggle=document.getElementById("floating-menu-toggle");
 const floatingLinks=document.querySelectorAll("#floating-menu-panel a");
 function updateFloatingMenu(){
- if(!pageHeader||!floatingMenu)return;
- const headerBottom=pageHeader.getBoundingClientRect().bottom;
- floatingMenu.classList.toggle("visible",headerBottom<0);
- if(headerBottom>=0){floatingMenu.classList.remove("open");floatingToggle?.setAttribute("aria-expanded","false");}
+ if(!floatingMenu)return;
+ const shouldShow=window.scrollY>220;
+ floatingMenu.classList.toggle("visible",shouldShow);
+ if(!shouldShow){
+  floatingMenu.classList.remove("open");
+  floatingToggle?.setAttribute("aria-expanded","false");
+ }
 }
 floatingToggle?.addEventListener("click",()=>{
  const open=floatingMenu.classList.toggle("open");
  floatingToggle.setAttribute("aria-expanded",String(open));
 });
 floatingLinks.forEach(link=>link.addEventListener("click",()=>{
- floatingMenu.classList.remove("open");
+ floatingMenu?.classList.remove("open");
  floatingToggle?.setAttribute("aria-expanded","false");
 }));
 document.addEventListener("keydown",event=>{
- if(event.key==="Escape"){floatingMenu?.classList.remove("open");floatingToggle?.setAttribute("aria-expanded","false");}
+ if(event.key==="Escape"){
+  floatingMenu?.classList.remove("open");
+  floatingToggle?.setAttribute("aria-expanded","false");
+ }
 });
 window.addEventListener("scroll",updateFloatingMenu,{passive:true});
 window.addEventListener("resize",updateFloatingMenu);
 updateFloatingMenu();
 
-// AVOVA GLOBAL — Supabase Auth (somente chave pública publishable no navegador).
+// // AVOVA GLOBAL — Supabase Auth (somente chave pública publishable no navegador).
 const SUPABASE_URL="https://bfuvuwgeedxnbgatbbbl.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_DNkdAF32JHr-YzKh0wc2_w_t10dmxrA";
 const authMessage=document.getElementById("authMessage");
