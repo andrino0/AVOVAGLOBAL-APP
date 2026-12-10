@@ -114,6 +114,37 @@
         <article><h3>Responsabilidade social</h3><p>Respeito à dignidade, à diversidade e às necessidades de cada comunidade.</p></article>
       </div>
     </section>
+
+    <section class="section participation-section" id="participacao">
+      <div class="section-heading"><span class="eyebrow">AVOVA GLOBAL • PARTICIPAÇÃO</span><h2>Uma rede para ajudar e ser ajudado.</h2><p>Os quatro pilares abaixo estão abertos para receber manifestações de interesse. Faça seu cadastro uma única vez usando sua conta AVOVA.</p></div>
+      <div class="participation-grid">
+        <article class="participation-card"><span>02 • EDUCAÇÃO</span><h3>AVOVA Educa</h3><p>Compartilhe conhecimento, ofereça aulas ou peça orientação e apoio educacional.</p></article>
+        <article class="participation-card"><span>03 • SUSTENTABILIDADE</span><h3>AVOVA Planeta</h3><p>Participe de ações ambientais, reciclagem, plantio e iniciativas sustentáveis.</p></article>
+        <article class="participation-card"><span>04 • INCLUSÃO</span><h3>AVOVA Digital</h3><p>Ensine tecnologia e segurança digital ou solicite ajuda para usar ferramentas digitais.</p></article>
+        <article class="participation-card"><span>05 • PREVENÇÃO</span><h3>AVOVA Protege</h3><p>Colabore com orientação preventiva ou solicite informações e encaminhamento a serviços oficiais.</p></article>
+      </div>
+      <div class="participation-panel">
+        <h3>Quero participar</h3>
+        <p>Entre na sua conta AVOVA e informe como deseja contribuir. Toda manifestação ficará aguardando análise; seus dados não serão exibidos publicamente.</p>
+        <form id="participationForm" class="bem-request-form">
+          <label for="participationModule">Escolha o módulo</label>
+          <select id="participationModule" required><option value="">Selecione</option><option value="avova_educa">AVOVA Educa</option><option value="avova_planeta">AVOVA Planeta</option><option value="avova_digital">AVOVA Digital</option><option value="avova_protege">AVOVA Protege</option></select>
+          <label for="participationType">Como deseja participar?</label>
+          <select id="participationType" required><option value="">Selecione</option><option value="offer">Quero oferecer ajuda</option><option value="request">Preciso de ajuda</option></select>
+          <label for="participationCity">Cidade / Estado</label>
+          <input id="participationCity" type="text" maxlength="100" required placeholder="Ex.: Pelotas - RS">
+          <label for="participationDetails">Conte brevemente como pode ajudar ou do que precisa</label>
+          <textarea id="participationDetails" rows="4" maxlength="1200" required placeholder="Não informe CPF, endereço completo, senhas ou dados bancários."></textarea>
+          <label for="participationContact">Preferência de contato</label>
+          <select id="participationContact" required><option value="email">E-mail cadastrado na AVOVA</option><option value="platform">Aguardar contato pela plataforma (quando disponível)</option></select>
+          <label class="participation-consent"><input id="participationConsent" type="checkbox" required> Confirmo que as informações são verdadeiras e autorizo seu uso para análise desta manifestação.</label>
+          <button class="primary-btn auth-submit" type="submit">Enviar para análise</button>
+        </form>
+        <p id="participationMessage" class="auth-message" role="status" aria-live="polite"></p>
+        <div class="bem-my-requests"><h3>Minhas participações</h3><div id="participationList"><p class="muted-text">Entre na sua conta para consultar seus registros.</p></div></div>
+      </div>
+      <p class="bem-notice"><strong>Importante:</strong> os módulos não prestam atendimento de emergência, não substituem serviços públicos ou profissionais e não publicam pedidos automaticamente. Cada registro depende de análise e de recursos de moderação.</p>
+    </section>
     <section class="projects" id="projetos">
       <div class="section-heading"><span class="eyebrow">INICIATIVAS QUE SE CONECTAM</span><h2>Conhecimento que vira oportunidade.</h2><p>Três projetos desenvolvidos em áreas diferentes podem colaborar com as ações da AVOVA GLOBAL.</p></div>
       <div class="project-grid">
@@ -165,5 +196,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
   <script src="./bem.js"></script>
+  <script src="./participacao.js"></script>
 </body>
 </html>
