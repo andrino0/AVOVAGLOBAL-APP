@@ -12,29 +12,34 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#inicio" aria-label="AVOVA GLOBAL - Início">
-      <img src="./avova-global-logo.jpg" alt="Logomarca AVOVA GLOBAL">
-      <span>AVOVA <b>GLOBAL</b></span>
+    <a class="brand" href="#inicio" aria-label="AVOVA GLOBAL — Início">
+      <img src="./avova-global-logo.jpg" alt="Logomarca oficial AVOVA GLOBAL">
     </a>
-    <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu" aria-expanded="false">☰</button>
     <button class="update-bell" id="updateBell" type="button" aria-label="Verificar atualizações" aria-expanded="false" title="Atualizações">🔔<span class="update-bell-label">Atualizações</span><span id="updateBellDot" class="update-bell-dot" hidden></span></button>
-
-    <nav id="mainNav">
-      <a href="#inicio">Início</a><a href="#pilares">Pilares</a><a href="#avova-bem">AVOVA Bem</a><a href="#pilares">Pilares</a><a href="https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk">Baixe o APP</a><a href="#projetos">Projetos</a><a href="#participar">Participar</a><a href="#conta">Entrar / Cadastrar</a>
+    <nav id="mainNav" aria-label="Menu principal">
+      <a href="#inicio">Início</a><a href="#significado">Significado</a><a href="#pilares">Pilares</a><a href="#avova-bem">AVOVA Bem</a><a href="#projetos">Projetos</a><a href="#participar">Participar</a><a href="#conta">Minha conta</a><a href="https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk">Baixe o APP</a>
     </nav>
   </header>
 
   <aside class="update-notice" id="updateNotice" hidden aria-live="polite"><div><strong id="updateNoticeTitle">Atualizações do AVOVA GLOBAL</strong><p id="updateNoticeText">Verificando atualizações...</p><a id="updateDownloadButton" class="primary-btn" href="https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk" hidden>Baixar atualização</a></div><button id="closeUpdateNotice" type="button" aria-label="Fechar aviso">×</button></aside>
+  <div class="floating-menu" id="floating-menu">
+    <nav class="floating-menu-panel" id="floating-menu-panel" aria-label="Menu flutuante">
+      <a href="#inicio">Início</a><a href="#significado">Significado</a><a href="#pilares">Pilares</a><a href="#avova-bem">AVOVA Bem</a><a href="#projetos">Projetos</a><a href="#participar">Participar</a><a href="#conta">Minha conta</a><a href="https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk">Baixe o APP</a>
+    </nav>
+    <button class="floating-menu-toggle" id="floating-menu-toggle" type="button" aria-expanded="false" aria-controls="floating-menu-panel">MENU</button>
+  </div>
   <main>
     <section class="hero" id="inicio">
-      <div class="hero-content">
-        <span class="eyebrow">ACOLHIMENTO • VIDA • OPORTUNIDADE</span>
-        <h1>Um novo caminho para um <em>futuro melhor.</em></h1>
-        <p>Conectamos pessoas, conhecimento e iniciativas para fortalecer comunidades e transformar propósito em ação.</p>
-        <div class="hero-actions"><a class="primary-btn" href="#conta">Entrar / Cadastrar</a><a class="secondary-btn" href="#pilares">Conhecer a AVOVA</a></div>
-        <small>Iniciativa de impacto social • Pelotas, RS, Brasil</small>
+      <div class="hero-grid">
+        <div class="hero-content">
+          <span class="eyebrow">UMA INICIATIVA DE IMPACTO SOCIAL</span>
+          <h1>Um novo caminho para um <em>futuro melhor.</em></h1>
+          <p>Conectamos pessoas, conhecimento e iniciativas para fortalecer comunidades e transformar propósito em ação.</p>
+          <div class="hero-actions"><a class="primary-btn" href="#conta">Entrar / Cadastrar</a><a class="secondary-btn" href="#pilares">Conhecer a AVOVA</a></div>
+          <small>Iniciativa de impacto social • Pelotas, RS, Brasil</small>
+        </div>
+        <div class="hero-image"><img src="./avova-global-logo.jpg" alt="Arte principal oficial da AVOVA GLOBAL com o planeta Terra"></div>
       </div>
-      <div class="hero-mark" aria-hidden="true"><span>AV</span><i>GLOBAL</i></div>
     </section>
     <section class="section meaning-section" id="significado">
       <div class="section-heading"><span class="eyebrow">NOSSA IDENTIDADE</span><h2>O que significa AVOVA?</h2><p>Cinco valores que orientam cada iniciativa e cada parceria.</p></div>
@@ -156,7 +161,7 @@
       </div>
     </section>
   </main>
-  <footer><div class="footer-links"><a href="#inicio">Início</a><a href="#significado">Significado</a><a href="#pilares">Pilares</a><a href="#compromissos">Compromissos</a><a href="#conta">Minha conta</a></div><p><strong>AVOVA GLOBAL</strong> — Um novo caminho para um futuro melhor.</p><p>Desenvolvido por Andrino Morales Botelho</p><small id="appVersionFooter">Versão do aplicativo: 1.0.9</small><small>© 2026 AVOVA GLOBAL. Todos os direitos reservados.</small><a href="mailto:avovaglobal@gmail.com">avovaglobal@gmail.com</a></footer>
+  <footer><div class="footer-links"><a href="#inicio">Início</a><a href="#significado">Significado</a><a href="#pilares">Pilares</a><a href="#compromissos">Compromissos</a><a href="#conta">Minha conta</a></div><p><strong>AVOVA GLOBAL</strong> — Um novo caminho para um futuro melhor.</p><p>Desenvolvido por Andrino Morales Botelho</p><small id="appVersionFooter">Versão do aplicativo: 1.1.0</small><small>© 2026 AVOVA GLOBAL. Todos os direitos reservados.</small><a href="mailto:avovaglobal@gmail.com">avovaglobal@gmail.com</a></footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
   <script src="./bem.js"></script>
