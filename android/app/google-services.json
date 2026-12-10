@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "744569539314",
+    "project_id": "avova-de1c1",
+    "storage_bucket": "avova-de1c1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:744569539314:android:6726ccafed32b5406cde6b",
+        "android_client_info": {
+          "package_name": "org.avovaglobal.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCkHlx-MaHYT4nKDBMKYUPvHaFsOS9A2go"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
