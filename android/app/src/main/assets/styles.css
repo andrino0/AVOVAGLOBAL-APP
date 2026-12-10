@@ -183,6 +183,7 @@ footer{background:#031326;color:#C8D9E1}
 
 
 /* AVOVA GLOBAL — mecânica do menu do site, com navegação específica do app */
+.topbar{position:relative!important;top:auto!important}
 @media(max-width:800px){
   .topbar{position:relative!important;top:auto!important}
   #mainNav{
