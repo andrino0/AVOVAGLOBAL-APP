@@ -60,6 +60,35 @@
         <article class="bem-card"><span class="bem-icon" aria-hidden="true">✦</span><h3>Preciso de orientação</h3><p>Entre em contato para explicar, de forma geral, que tipo de orientação está procurando. Não envie documentos, senhas ou dados pessoais sensíveis.</p><a href="mailto:avovaglobal@gmail.com?subject=AVOVA%20Bem%20-%20Pedido%20de%20orientacao">Entrar em contato</a></article>
         <article class="bem-card"><span class="bem-icon" aria-hidden="true">◎</span><h3>Quero divulgar uma iniciativa</h3><p>Representa um grupo, projeto ou ação comunitária? Apresente a proposta para avaliação antes de qualquer divulgação.</p><a href="mailto:avovaglobal@gmail.com?subject=AVOVA%20Bem%20-%20Apresentar%20iniciativa">Apresentar iniciativa</a></article>
       </div>
+
+      <details class="bem-request-panel" id="solicitar-ajuda-conta">
+        <summary>Preciso de ajuda com uma conta de água ou luz</summary>
+        <div class="bem-request-content">
+          <p>Registre sua solicitação para análise. O documento enviado fica em armazenamento privado e não aparece para outros usuários. Se aprovada, a oportunidade poderá ser disponibilizada para voluntários, que farão o pagamento diretamente à concessionária.</p>
+          <p class="bem-private-note">Entre na sua conta AVOVA antes de enviar. Não escreva CPF, endereço completo, senha ou código de barras no campo de mensagem.</p>
+          <form id="bemRequestForm" class="bem-request-form">
+            <label for="bemUtilityType">Tipo de conta</label>
+            <select id="bemUtilityType" required>
+              <option value="">Selecione</option>
+              <option value="agua">Água</option>
+              <option value="energia">Luz / Energia elétrica</option>
+            </select>
+            <div class="bem-form-row">
+              <div><label for="bemAmount">Valor da conta (R$)</label><input id="bemAmount" type="number" min="0.01" max="999999" step="0.01" required placeholder="Ex.: 120,50"></div>
+              <div><label for="bemDueDate">Vencimento</label><input id="bemDueDate" type="date" required></div>
+            </div>
+            <label for="bemCity">Cidade</label>
+            <input id="bemCity" type="text" maxlength="100" required placeholder="Ex.: Pelotas - RS">
+            <label for="bemDescription">Mensagem (opcional)</label>
+            <textarea id="bemDescription" rows="3" maxlength="1000" placeholder="Explique brevemente a situação, sem informar dados pessoais ou bancários."></textarea>
+            <label for="bemBillFile">Anexar a conta (PDF, JPG ou PNG — até 8 MB)</label>
+            <input id="bemBillFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+            <button class="primary-btn auth-submit" type="submit">Enviar solicitação para análise</button>
+          </form>
+          <p id="bemRequestMessage" class="auth-message" role="status" aria-live="polite"></p>
+          <div class="bem-my-requests"><h3>Minhas solicitações</h3><div id="bemRequestsList"><p class="muted-text">Entre na sua conta para consultar suas solicitações.</p></div></div>
+        </div>
+      </details>
       <p class="bem-notice"><strong>Transparência:</strong> esta área está em fase inicial. No momento, o aplicativo não recebe doações financeiras, não intermedeia pedidos e não confirma campanhas. Verifique sempre a identidade dos responsáveis e a finalidade de qualquer doação. Em situações de emergência, procure os serviços oficiais.</p>
     </section>
     <section class="section pelotas-section" id="pelotas">
@@ -126,5 +155,6 @@
   <footer><div class="footer-links"><a href="#inicio">Início</a><a href="#significado">Significado</a><a href="#pilares">Pilares</a><a href="#compromissos">Compromissos</a><a href="#conta">Minha conta</a></div><p><strong>AVOVA GLOBAL</strong> — Um novo caminho para um futuro melhor.</p><p>Desenvolvido por Andrino Morales Botelho</p><small>© 2026 AVOVA GLOBAL. Todos os direitos reservados.</small><a href="mailto:avovaglobal@gmail.com">avovaglobal@gmail.com</a></footer>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
+  <script src="./bem.js"></script>
 </body>
 </html>
