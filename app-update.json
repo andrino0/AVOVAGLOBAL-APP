@@ -1,6 +1,6 @@
 {
-  "version": "1.1.5",
+  "version": "1.1.6",
   "title": "Atualização do AVOVA GLOBAL",
-  "message": "A versão 1.1.5 do AVOVA GLOBAL já está disponível, com correções no cabeçalho e no menu flutuante, além de melhorias nas notificações. Toque no botão abaixo para atualizar o aplicativo.",
+  "message": "A versão 1.1.6 do AVOVA GLOBAL já está disponível, com menu superior reorganizado e navegação com o mesmo comportamento do site, mantendo as opções próprias do aplicativo. Toque no botão abaixo para atualizar o aplicativo.",
   "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk"
 }
