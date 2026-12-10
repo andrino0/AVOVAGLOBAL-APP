@@ -1,3 +1,4 @@
+document.querySelectorAll("[data-toggle-password]").forEach(button=>{button.addEventListener("click",()=>{const input=document.getElementById(button.dataset.togglePassword);if(!input)return;const reveal=input.type==="password";input.type=reveal?"text":"password";button.textContent=reveal?"Ocultar":"Mostrar";button.setAttribute("aria-label",reveal?"Ocultar senha":"Mostrar senha");button.setAttribute("aria-pressed",String(reveal));});});
 const toggle=document.getElementById("menuToggle");
 const nav=document.getElementById("mainNav");
 if(toggle&&nav){toggle.addEventListener("click",()=>{const open=nav.classList.toggle("open");toggle.setAttribute("aria-expanded",String(open));toggle.setAttribute("aria-label",open?"Fechar menu":"Abrir menu")});nav.querySelectorAll("a").forEach(link=>link.addEventListener("click",()=>{nav.classList.remove("open");toggle.setAttribute("aria-expanded","false")}))}
