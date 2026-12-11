@@ -122,7 +122,7 @@ public class MainActivity extends Activity {
         });
         setContentView(webView);
         // Solicita os recuos depois que o WebView já está anexado à janela.
-        ViewCompat.requestApplyWindowInsets(webView);
+        ViewCompat.requestApplyInsets(webView);
         if (savedInstanceState == null) {
             webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
         } else {
