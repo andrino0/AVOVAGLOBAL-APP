@@ -43,6 +43,9 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Validate Android JavaScript syntax
+        run: node --check android/app/src/main/assets/app.js
+
       - name: Restore permanent signing key
         env:
           AVOVA_KEYSTORE_BASE64: ${{ secrets.AVOVA_KEYSTORE_BASE64 }}
@@ -97,17 +100,25 @@ jobs:
               --output "$PREVIOUS_APK"
             "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$PREVIOUS_APK"
             adb install "$PREVIOUS_APK"
-            adb shell dumpsys package org.avovaglobal.app | grep -q "versionCode=32"
-            adb shell am start -W -n org.avovaglobal.app/.MainActivity
+            PREVIOUS_PACKAGE_INFO="$(adb shell dumpsys package org.avovaglobal.app)"
+            [[ "$PREVIOUS_PACKAGE_INFO" == *"versionCode=32"* ]]
+            adb logcat -c
+            PREVIOUS_START="$(adb shell am start -W -n org.avovaglobal.app/.MainActivity)"
+            echo "$PREVIOUS_START"
+            [[ "$PREVIOUS_START" == *"Status: ok"* ]]
             sleep 8
             adb shell pidof org.avovaglobal.app
             adb install -r "$CURRENT_APK"
-            adb shell dumpsys package org.avovaglobal.app | grep -q "versionCode=33"
+            UPDATED_PACKAGE_INFO="$(adb shell dumpsys package org.avovaglobal.app)"
+            [[ "$UPDATED_PACKAGE_INFO" == *"versionCode=33"* ]]
             adb shell am force-stop org.avovaglobal.app
-            adb shell am start -W -n org.avovaglobal.app/.MainActivity
+            UPDATED_START="$(adb shell am start -W -n org.avovaglobal.app/.MainActivity)"
+            echo "$UPDATED_START"
+            [[ "$UPDATED_START" == *"Status: ok"* ]]
             sleep 8
             adb shell pidof org.avovaglobal.app
-            if adb logcat -d -s AndroidRuntime:E | grep -q "FATAL EXCEPTION"; then
+            ANDROID_RUNTIME_LOG="$(adb logcat -d -s AndroidRuntime:E)"
+            if [[ "$ANDROID_RUNTIME_LOG" == *"FATAL EXCEPTION"* ]]; then
               echo "::error::O aplicativo apresentou uma exceção fatal no emulador."
               exit 1
             fi
@@ -125,7 +136,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          OLD_APK="$RUNNER_TEMP/avova-1.2.3.apk"
+          OLD_APK="$RUNNER_TEMP/avova-1.3.7.apk"
           curl --fail --location --silent --show-error \
             "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.3.7/AVOVAGLOBAL.apk" \
             --output "$OLD_APK"
