@@ -427,6 +427,33 @@ $function$;
 revoke all on function public.get_my_avova_bem_document_path(uuid) from public, anon;
 grant execute on function public.get_my_avova_bem_document_path(uuid) to authenticated;
 
+-- Helper privado: consulta dados protegidos sem depender das políticas RLS da tabela
+-- do solicitante. O schema private não é exposto pela Data API.
+grant usage on schema private to authenticated;
+create or replace function private.can_read_avova_bem_document(p_object_name text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $secure$
+  select exists (
+    select 1
+    from public.avova_bem_assignments a
+    join public.avova_bem_volunteers v on v.user_id=a.volunteer_id
+    join public.avova_bem_requests r on r.id=a.request_id
+    where a.volunteer_id=auth.uid()
+      and a.status='active'
+      and v.status='approved'
+      and r.status='claimed'
+      and r.document_path=p_object_name
+      and split_part(p_object_name,'/',1)=r.requester_id::text
+      and split_part(p_object_name,'/',2)=r.id::text
+  );
+$secure$;
+revoke all on function private.can_read_avova_bem_document(text) from public, anon;
+grant execute on function private.can_read_avova_bem_document(text) to authenticated;
+
 -- Storage continua privado. A política exige voluntário aprovado, atribuição ativa,
 -- solicitação reivindicada e correspondência exata entre caminho e documento.
 drop policy if exists "AVOVA Bem: voluntário consulta conta assumida" on storage.objects;
@@ -434,19 +461,7 @@ create policy "AVOVA Bem: voluntário aprovado consulta documento da atribuiçã
   on storage.objects for select to authenticated
   using (
     bucket_id = 'avova-bem-private'
-    and exists (
-      select 1
-      from public.avova_bem_assignments a
-      join public.avova_bem_volunteers v on v.user_id=a.volunteer_id
-      join public.avova_bem_requests r on r.id=a.request_id
-      where a.volunteer_id=(select auth.uid())
-        and a.status='active'
-        and v.status='approved'
-        and r.status='claimed'
-        and r.document_path=storage.objects.name
-        and split_part(storage.objects.name,'/',1)=r.requester_id::text
-        and split_part(storage.objects.name,'/',2)=r.id::text
-    )
+    and private.can_read_avova_bem_document(storage.objects.name)
   );
 
 -- Impede que o solicitante remova/substitua o arquivo depois que ele foi enviado
