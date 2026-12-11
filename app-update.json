@@ -1,6 +1,6 @@
 {
-  "version": "1.2.4",
-  "title": "Correção do download da atualização",
-  "message": "O botão agora fecha o aviso e encaminha a instalação pelo navegador do Android.",
+  "version": "1.3.1",
+  "title": "Menu flutuante mais acessível",
+  "message": "O menu flutuante foi reposicionado para ficar mais alto e ao alcance do polegar no Android.",
   "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk"
 }
