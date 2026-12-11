@@ -148,7 +148,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.2.3";
+const AVOVA_APP_VERSION="1.2.4";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -177,7 +177,14 @@ async function checkAvovaUpdate(){
 if(updateBell&&updateNotice){
   updateBell.addEventListener("click",()=>{updateNotice.hidden=!updateNotice.hidden;updateBell.setAttribute("aria-expanded",String(!updateNotice.hidden));if(!updateNotice.hidden&&!avovaUpdateAvailable){if(updateNoticeTitle)updateNoticeTitle.textContent="AVOVA GLOBAL atualizado";if(updateNoticeText)updateNoticeText.textContent="Você está utilizando a versão "+AVOVA_APP_VERSION+".";if(updateDownloadButton)updateDownloadButton.hidden=true;}});
   closeUpdateNotice?.addEventListener("click",()=>{updateNotice.hidden=true;updateBell.setAttribute("aria-expanded","false");});
+  updateDownloadButton?.addEventListener("click",()=>{
+    updateDownloadButton.textContent="Abrindo download...";
+    updateDownloadButton.setAttribute("aria-busy","true");
+    if(updateNoticeText)updateNoticeText.textContent="O download será aberto no navegador. Após baixar, toque no arquivo AVOVAGLOBAL.apk para instalar a atualização.";
+    updateNotice.hidden=true;
+    updateBell.setAttribute("aria-expanded","false");
+  });
   checkAvovaUpdate();
 }
 
-// Build trigger for AVOVA GLOBAL 1.2.2.
+// Build trigger for AVOVA GLOBAL 1.2.4.
