@@ -148,10 +148,3 @@ footer{background:#031326;color:#C8D9E1}
   }
 }
 
-
-/* Bloqueio das áreas de participação até a autenticação */
-body:not(.avova-authenticated) .auth-required-section > :not(.section-heading):not(.auth-gate){display:none!important}
-.auth-gate{max-width:720px;margin:0 auto 24px;padding:26px;text-align:center;background:#0b3157;border:1px solid #42c5f5;border-radius:16px}
-.auth-gate h3{margin:0 0 8px;color:#fff}
-.auth-gate p{color:#c8d9e1;margin:0 auto 8px}
-body.avova-authenticated .auth-required-section .auth-gate{display:none!important}
