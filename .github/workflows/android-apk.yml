@@ -117,7 +117,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || 'v1.3.5' }}
-          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.3.4' }}
+          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.3.5' }}
           target_commitish: main
           files: android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
           make_latest: true
