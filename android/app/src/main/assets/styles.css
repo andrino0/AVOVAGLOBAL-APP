@@ -453,3 +453,17 @@ body.app-authenticated .hero{display:none!important}
   .floating-menu-toggle{width:50px;min-width:50px;height:50px;min-height:50px;padding:0;border-radius:50%;font-size:0;gap:0}
   .floating-menu-toggle:before{content:"☰";font-size:22px;line-height:1}
 }
+
+
+/* AVOVA GLOBAL — correção pontual do menu flutuante (cabeçalho visível = botão oculto). */
+.floating-menu{display:none!important;}
+.floating-menu.visible{display:flex!important;}
+.floating-menu-toggle{
+  box-sizing:border-box!important;display:grid!important;place-items:center!important;
+  width:56px!important;min-width:56px!important;max-width:56px!important;
+  height:56px!important;min-height:56px!important;max-height:56px!important;
+  aspect-ratio:1/1!important;flex:0 0 56px!important;
+  padding:0!important;gap:0!important;border-radius:50%!important;
+  font-size:0!important;line-height:1!important;
+}
+.floating-menu-toggle:before{font-size:23px!important;line-height:1!important;margin:0!important;}
