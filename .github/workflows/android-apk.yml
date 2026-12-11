@@ -6,7 +6,7 @@ on:
       release_tag:
         description: 'Tag da versão oficial'
         required: true
-        default: 'v1.2.1'
+        default: 'v1.2.2'
   push:
     branches:
       - main
@@ -70,8 +70,8 @@ jobs:
       - name: Publish official APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || 'v1.2.1' }}
-          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.2.1' }}
+          tag_name: ${{ inputs.release_tag || 'v1.2.2' }}
+          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.2.2' }}
           target_commitish: main
           files: android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
           make_latest: true
