@@ -126,8 +126,101 @@
     if (error) showBemMessage("Não foi possível cancelar. Tente novamente.", "error");
     else { showBemMessage("Solicitação cancelada.", "success"); await loadRequests(); }
   });
+  const opportunitiesList = document.getElementById("bemAvailableList");
+  const volunteerMessage = document.getElementById("bemVolunteerMessage");
+
+  function showVolunteerMessage(text, type = "info", link = null) {
+    if (!volunteerMessage) return;
+    volunteerMessage.className = "auth-message " + type;
+    volunteerMessage.textContent = text;
+    if (link) {
+      const anchor = document.createElement("a");
+      anchor.href = link;
+      anchor.target = "_blank";
+      anchor.rel = "noopener";
+      anchor.textContent = "Abrir documento da conta";
+      anchor.className = "primary-btn";
+      volunteerMessage.appendChild(document.createTextNode(" "));
+      volunteerMessage.appendChild(anchor);
+    }
+  }
+
+  async function loadOpportunities() {
+    if (!opportunitiesList) return;
+    if (typeof supabaseClient === "undefined" || !supabaseClient) {
+      opportunitiesList.textContent = "O serviço de voluntariado não está disponível neste momento.";
+      return;
+    }
+    const { data: { user } } = await supabaseClient.auth.getUser();
+    if (!user) {
+      opportunitiesList.textContent = "Entre na sua conta para ver as contas aprovadas para ajuda.";
+      return;
+    }
+    const { data, error } = await supabaseClient.from("avova_bem_opportunities")
+      .select("request_id,utility_type,amount,due_date,city,status")
+      .eq("status", "available")
+      .order("created_at", { ascending: true });
+    if (error) {
+      opportunitiesList.textContent = "Não foi possível carregar as oportunidades. A nova etapa do AVOVA Bem ainda precisa ser ativada.";
+      return;
+    }
+    if (!data?.length) {
+      opportunitiesList.textContent = "Não há contas aprovadas disponíveis neste momento.";
+      return;
+    }
+    opportunitiesList.innerHTML = data.map(item => {
+      const kind = item.utility_type === "agua" ? "Água" : "Energia elétrica";
+      const amount = Number(item.amount).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
+      const date = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+      return '<div class="bem-request-item"><div><strong>' + kind + ' · ' + amount + '</strong><p>' +
+        escapeText(item.city) + ' · Vencimento: ' + date +
+        '</p></div><button type="button" data-claim-request="' + escapeText(item.request_id) + '">Quero pagar esta conta</button></div>';
+    }).join("");
+  }
+
+  if (opportunitiesList) {
+    opportunitiesList.addEventListener("click", async event => {
+      const button = event.target.closest("[data-claim-request]");
+      if (!button) return;
+      button.disabled = true;
+      const popup = window.open("about:blank", "_blank");
+      if (popup) popup.document.write("<p style='font-family:sans-serif;padding:24px'>Abrindo documento privado da conta...</p>");
+      showVolunteerMessage("Registrando sua intenção de ajudar...");
+      try {
+        const user = await currentUser();
+        if (!user) throw new Error("Entre na sua conta AVOVA para assumir esta conta.");
+        const requestId = button.dataset.claimRequest;
+        const { error: claimError } = await supabaseClient.from("avova_bem_claims")
+          .insert({ request_id: requestId, helper_id: user.id });
+        if (claimError) throw claimError;
+        const { data: document, error: documentError } = await supabaseClient.from("avova_bem_claim_documents")
+          .select("document_path")
+          .eq("request_id", requestId)
+          .eq("helper_id", user.id)
+          .single();
+        if (documentError || !document?.document_path) {
+          throw new Error("Sua participação foi registrada, mas não foi possível localizar o documento. Entre em contato com a AVOVA.");
+        }
+        const { data: signed, error: signedError } = await supabaseClient.storage
+          .from(bucket).createSignedUrl(document.document_path, 300);
+        if (signedError || !signed?.signedUrl) {
+          throw new Error("Sua participação foi registrada, mas o documento não abriu. Entre em contato com a AVOVA para receber acesso.");
+        }
+        if (popup) popup.location.href = signed.signedUrl;
+        showVolunteerMessage("Você assumiu esta conta. O documento privado foi liberado por 5 minutos. Faça o pagamento diretamente à concessionária.", "success", signed.signedUrl);
+        await loadOpportunities();
+      } catch (error) {
+        if (popup) popup.close();
+        showVolunteerMessage(String(error?.message || error), "error");
+        button.disabled = false;
+        await loadOpportunities();
+      }
+    });
+  }
+
   if (typeof supabaseClient !== "undefined" && supabaseClient) {
-    supabaseClient.auth.onAuthStateChange(() => { loadRequests(); });
+    supabaseClient.auth.onAuthStateChange(() => { loadRequests(); loadOpportunities(); });
     loadRequests();
+    loadOpportunities();
   }
 })();
