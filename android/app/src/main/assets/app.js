@@ -12,9 +12,10 @@ function closeFloatingMenu(){
 function updateFloatingMenu(){
  if(!pageHeader||!floatingMenu)return;
  const headerBottom=pageHeader.getBoundingClientRect().bottom;
- const mobileMenu=window.matchMedia("(max-width: 800px)").matches;
- floatingMenu.classList.toggle("visible",mobileMenu||headerBottom<0);
- if(!mobileMenu&&headerBottom>=0)closeFloatingMenu();
+ // O menu flutuante só assume quando TODO o cabeçalho saiu da tela.
+ const headerHasLeftViewport=headerBottom<=0;
+ floatingMenu.classList.toggle("visible",headerHasLeftViewport);
+ if(!headerHasLeftViewport)closeFloatingMenu();
 }
 floatingToggle?.addEventListener("click",()=>{
  const open=!floatingMenu.classList.contains("open");
