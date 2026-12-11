@@ -708,3 +708,12 @@ body.app-authenticated .hero{display:none!important}
  #updateNotice .primary-btn{display:inline-block!important;max-width:100%!important;margin:0!important;padding:9px 13px!important;font-size:13px!important;white-space:normal!important}
  #updateNotice>button{flex:0 0 auto!important;align-self:flex-start!important;min-width:30px!important;min-height:30px!important}
 }
+
+/* AVOVA Bem — oportunidades, ações do voluntário e painel administrativo */
+.bem-volunteer-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.bem-request-item button:disabled{opacity:.65;cursor:not-allowed;border-color:#83e0b2;color:#83e0b2}
+.bem-opportunities h4{margin:18px 0 6px;color:var(--white)}
+.bem-admin-panel{margin-top:24px;padding:18px;border:1px solid #69c59a66;border-radius:12px;background:#071b3b}
+.bem-admin-panel h4{margin:18px 0 8px;color:var(--white)}
+.bem-admin-panel .bem-request-item{align-items:flex-start}
+@media(max-width:600px){.bem-volunteer-actions{width:100%;justify-content:flex-start}.bem-volunteer-actions button{width:100%}}
