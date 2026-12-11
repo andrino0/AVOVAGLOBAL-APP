@@ -88,12 +88,16 @@
           <div class="bem-my-requests bem-opportunities">
             <h3>Quero ajudar a pagar uma conta</h3>
             <p class="muted-text">Veja as contas aprovadas pela equipe. Ao assumir uma solicitação, você poderá visualizar o documento em acesso privado e combinar o pagamento diretamente com a concessionária.</p>
+            <button class="secondary-btn" id="bemVolunteerSignup" type="button">Quero me cadastrar como voluntário</button>
+            <p id="bemVolunteerSignupMessage" class="auth-message" role="status" aria-live="polite"></p>
             <div id="bemAvailableList"><p class="muted-text">Entre na sua conta para ver oportunidades disponíveis.</p></div>
             <p id="bemVolunteerMessage" class="auth-message" role="status" aria-live="polite"></p>
           </div>
           <div class="bem-my-requests bem-admin-panel" id="bemAdminPanel" hidden>
             <h3>Área administrativa AVOVA Bem</h3>
             <p class="muted-text">Análise restrita à equipe autorizada. Confira o documento antes de publicar uma oportunidade ou confirmar um pagamento.</p>
+            <h4>Cadastros de voluntários aguardando aprovação</h4>
+            <div id="bemAdminVolunteersList">Carregando cadastros...</div>
             <h4>Solicitações aguardando análise</h4>
             <div id="bemAdminRequestsList">Carregando solicitações...</div>
             <h4>Pagamentos aguardando confirmação</h4>
