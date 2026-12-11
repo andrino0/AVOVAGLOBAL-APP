@@ -3,7 +3,7 @@ plugins {
     id 'com.google.gms.google-services'
 }
 
-// AVOVA GLOBAL 1.1.8 — inclui os módulos iniciais de participação.
+// AVOVA GLOBAL 1.1.9 — correção de áreas seguras Android.
 android {
     namespace 'org.avovaglobal.app'
     compileSdk 35
@@ -12,8 +12,8 @@ android {
         applicationId 'org.avovaglobal.app'
         minSdk 23
         targetSdk 35
-        versionCode 18
-        versionName '1.1.8'
+        versionCode 19
+        versionName '1.1.9'
     }
 
     signingConfigs {
@@ -35,5 +35,6 @@ android {
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
+    implementation 'androidx.core:core:1.15.0'
     implementation 'com.onesignal:OneSignal:5.11.0'
 }
