@@ -591,3 +591,55 @@ body.app-authenticated .hero{display:none!important}
     min-width:32px!important;min-height:32px!important;
   }
 }
+
+
+/* AVOVA GLOBAL 1.3.9 — menu flutuante do app com o mesmo visual do site */
+.floating-menu{
+  position:fixed!important;right:18px!important;bottom:20px!important;
+  z-index:1000!important;display:none!important;
+  flex-direction:column!important;align-items:flex-end!important;gap:9px!important;
+}
+.floating-menu.visible{display:flex!important}
+.floating-menu-toggle{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  gap:9px!important;min-width:0!important;min-height:44px!important;
+  width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;
+  aspect-ratio:auto!important;flex:0 0 auto!important;
+  margin:0!important;padding:10px 17px!important;
+  border:1px solid #42C5F5!important;border-radius:5px!important;
+  background:linear-gradient(180deg,#0D3A66,#082A4D)!important;
+  color:#EAF4FF!important;font-size:12px!important;font-weight:800!important;
+  line-height:normal!important;letter-spacing:.05em!important;
+  box-shadow:0 5px 18px #0008,inset 0 1px 0 #ffffff20!important;
+  appearance:none!important;-webkit-appearance:none!important;
+  touch-action:manipulation!important;
+}
+.floating-menu-toggle:before{
+  content:"☰"!important;display:inline-block!important;
+  margin:0!important;padding:0!important;font-size:17px!important;line-height:1!important;
+}
+.floating-menu-panel{
+  position:relative!important;display:none!important;flex-direction:column!important;
+  gap:6px!important;width:auto!important;min-width:190px!important;
+  max-width:min(230px,calc(100vw - 24px))!important;
+  max-height:min(70vh,520px)!important;overflow-y:auto!important;overflow-x:hidden!important;
+  padding:9px!important;background:#031326!important;
+  border:1px solid #2878A9!important;border-radius:5px!important;
+  box-shadow:0 8px 25px #0009!important;
+}
+.floating-menu.open .floating-menu-panel{display:flex!important}
+.floating-menu-panel a{
+  display:flex!important;align-items:center!important;width:100%!important;
+  min-height:38px!important;padding:8px 12px!important;
+  border:1px solid #1B5A88!important;border-radius:3px!important;
+  background:linear-gradient(180deg,#0D3A66,#082A4D)!important;
+  color:#EAF4FF!important;font-size:12px!important;font-weight:700!important;
+  text-decoration:none!important;white-space:normal!important;
+}
+.floating-menu-panel a:hover{
+  background:linear-gradient(180deg,#168FD0,#0B5F91)!important;border-color:#42C5F5!important;
+}
+@media(max-width:800px){
+  .floating-menu{right:12px!important;bottom:14px!important}
+  .floating-menu-panel{min-width:min(210px,calc(100vw - 24px))!important}
+}
