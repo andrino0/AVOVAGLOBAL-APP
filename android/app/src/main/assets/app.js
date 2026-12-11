@@ -38,9 +38,6 @@ document.addEventListener("pointerdown",event=>{
  closeFloatingMenu();
 },true);
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closeFloatingMenu();});
-window.addEventListener("scroll",updateFloatingMenu,{passive:true});
-window.addEventListener("resize",updateFloatingMenu);
-updateFloatingMenu();
 
 // // AVOVA GLOBAL — Supabase Auth (somente chave pública publishable no navegador).
 const SUPABASE_URL="https://bfuvuwgeedxnbgatbbbl.supabase.co";
