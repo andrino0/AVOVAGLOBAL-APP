@@ -64,6 +64,39 @@ jobs:
         working-directory: android
         run: gradle --no-daemon assembleRelease
 
+      - name: Validate APK integrity, alignment, package and version
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          unzip -t "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/avova-signature.txt
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/avova-badging.txt
+          grep -q "package: name='org.avovaglobal.app' versionCode='24' versionName='1.2.4'" /tmp/avova-badging.txt
+          CURRENT_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' /tmp/avova-signature.txt)"
+          test -n "$CURRENT_CERT"
+          echo "APK package/version and signer certificate: $CURRENT_CERT"
+
+      - name: Compare signing certificate with previously published APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          OLD_APK="$RUNNER_TEMP/avova-1.2.3.apk"
+          curl --fail --location --silent --show-error \
+            "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.2.3/AVOVAGLOBAL.apk" \
+            --output "$OLD_APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$OLD_APK" | tee /tmp/avova-old-signature.txt
+          OLD_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' /tmp/avova-old-signature.txt)"
+          NEW_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' /tmp/avova-signature.txt)"
+          test -n "$OLD_CERT"
+          test -n "$NEW_CERT"
+          if [ "$OLD_CERT" != "$NEW_CERT" ]; then
+            echo "::error::A assinatura da versão nova é diferente da versão 1.2.3. Publicação bloqueada."
+            exit 1
+          fi
+          echo "Assinatura idêntica à versão 1.2.3: $NEW_CERT"
+
       - name: Prepare fixed download filename
         run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
 
