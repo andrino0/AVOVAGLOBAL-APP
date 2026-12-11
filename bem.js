@@ -236,6 +236,103 @@
     await loadMyAssignments();
   }
 
+  const adminPanel = document.getElementById("bemAdminPanel");
+  const adminRequestsList = document.getElementById("bemAdminRequestsList");
+  const adminPaymentsList = document.getElementById("bemAdminPaymentsList");
+
+  async function loadAdminPanel() {
+    if (!adminPanel) return;
+    const { data: authData } = await supabaseClient.auth.getUser();
+    const isAdmin = authData?.user?.app_metadata?.avova_role === "admin";
+    adminPanel.hidden = !isAdmin;
+    if (!isAdmin) return;
+
+    const [{ data: requests, error: requestsError }, { data: payments, error: paymentsError }] = await Promise.all([
+      supabaseClient.rpc("admin_list_avova_bem_pending_requests"),
+      supabaseClient.rpc("admin_list_avova_bem_pending_payments")
+    ]);
+
+    if (adminRequestsList) {
+      if (requestsError) adminRequestsList.textContent = "Não foi possível carregar as solicitações para análise.";
+      else if (!requests?.length) adminRequestsList.textContent = "Nenhuma solicitação aguardando análise.";
+      else adminRequestsList.innerHTML = requests.map(item => {
+        const kind = item.utility_type === "agua" ? "Água" : "Energia elétrica";
+        const date = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+        return '<div class="bem-request-item"><div><strong>' + kind + ' · ' + money(item.amount) +
+          '</strong><p>' + escapeText(item.city) + ' · Vencimento: ' + date +
+          '</p><p>' + escapeText(item.description || "Sem mensagem adicional.") +
+          '</p></div><div class="bem-volunteer-actions"><button type="button" data-admin-open-doc="' +
+          escapeText(item.request_id) + '" data-document-path="' + escapeText(item.document_path) +
+          '">Conferir conta</button><button type="button" data-admin-publish="' +
+          escapeText(item.request_id) + '">Aprovar e publicar</button><button type="button" data-admin-reject-request="' +
+          escapeText(item.request_id) + '">Recusar</button></div></div>';
+      }).join("");
+    }
+
+    if (adminPaymentsList) {
+      if (paymentsError) adminPaymentsList.textContent = "Não foi possível carregar os pagamentos para conferência.";
+      else if (!payments?.length) adminPaymentsList.textContent = "Nenhum pagamento aguardando confirmação.";
+      else adminPaymentsList.innerHTML = payments.map(item =>
+        '<div class="bem-request-item"><div><strong>' + money(item.paid_amount) +
+        '</strong><p>Conta: ' + escapeText(item.request_id) + ' · Pagamento: ' +
+        new Date(item.paid_at).toLocaleString("pt-BR") + '</p><p>Referência: ' +
+        escapeText(item.receipt_reference || "Não informada") + '</p></div><div class="bem-volunteer-actions">' +
+        '<button type="button" data-admin-confirm-payment="' + escapeText(item.payment_id) +
+        '">Confirmar pagamento</button><button type="button" data-admin-reject-payment="' +
+        escapeText(item.payment_id) + '">Não confirmar</button></div></div>'
+      ).join("");
+    }
+  }
+
+  if (adminPanel) {
+    adminPanel.addEventListener("click", async event => {
+      const button = event.target.closest("button[data-admin-open-doc],button[data-admin-publish],button[data-admin-reject-request],button[data-admin-confirm-payment],button[data-admin-reject-payment]");
+      if (!button) return;
+      button.disabled = true;
+      try {
+        if (button.dataset.adminOpenDoc) {
+          const popup = window.open("about:blank", "_blank");
+          const { data, error } = await supabaseClient.storage.from(bucket).createSignedUrl(button.dataset.documentPath, 300);
+          if (error || !data?.signedUrl) throw new Error("Não foi possível abrir o documento para análise.");
+          if (popup) popup.location.href = data.signedUrl;
+          else throw new Error("Permita pop-ups para abrir o documento.");
+        } else if (button.dataset.adminPublish) {
+          const { error } = await supabaseClient.rpc("admin_publish_avova_bem_request", {
+            p_request_id: button.dataset.adminPublish
+          });
+          if (error) throw error;
+          showVolunteerMessage("Solicitação aprovada e publicada para voluntários aprovados.", "success");
+        } else if (button.dataset.adminRejectRequest) {
+          const reason = window.prompt("Motivo da recusa (obrigatório):", "");
+          if (reason === null) { button.disabled = false; return; }
+          const { error } = await supabaseClient.rpc("admin_reject_avova_bem_request", {
+            p_request_id: button.dataset.adminRejectRequest, p_reason: reason.trim()
+          });
+          if (error) throw error;
+          showVolunteerMessage("Solicitação recusada e decisão registrada.", "success");
+        } else if (button.dataset.adminConfirmPayment || button.dataset.adminRejectPayment) {
+          const confirmPayment = Boolean(button.dataset.adminConfirmPayment);
+          const note = window.prompt(confirmPayment
+            ? "Observação da conferência (opcional):"
+            : "Motivo para não confirmar (obrigatório):", "");
+          if (note === null) { button.disabled = false; return; }
+          const { error } = await supabaseClient.rpc("admin_confirm_avova_bem_payment", {
+            p_payment_id: confirmPayment ? button.dataset.adminConfirmPayment : button.dataset.adminRejectPayment,
+            p_confirm: confirmPayment,
+            p_review_note: note.trim() || null
+          });
+          if (error) throw error;
+          showVolunteerMessage(confirmPayment ? "Pagamento confirmado. A solicitação foi marcada como paga." : "Pagamento não confirmado; a atribuição continua ativa.", "success");
+        }
+        await loadAdminPanel();
+        await refreshVolunteerArea();
+      } catch (error) {
+        showVolunteerMessage(String(error?.message || error), "error");
+        button.disabled = false;
+      }
+    });
+  }
+
   if (opportunitiesList) {
     opportunitiesList.addEventListener("click", async event => {
       const claimButton = event.target.closest("[data-claim-request]");
@@ -278,8 +375,9 @@
   }
 
   if (typeof supabaseClient !== "undefined" && supabaseClient) {
-    supabaseClient.auth.onAuthStateChange(() => { loadRequests(); loadOpportunities(); });
+    supabaseClient.auth.onAuthStateChange(() => { loadRequests(); refreshVolunteerArea(); loadAdminPanel(); });
     loadRequests();
-    loadOpportunities();
+    refreshVolunteerArea();
+    loadAdminPanel();
   }
 })();
