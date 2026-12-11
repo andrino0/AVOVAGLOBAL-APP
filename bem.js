@@ -23,6 +23,23 @@
   function escapeText(value) {
     return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   }
+  function createRequestUuid() {
+    const cryptoApi = window.crypto;
+    if (cryptoApi && typeof cryptoApi.randomUUID === "function") {
+      return cryptoApi.randomUUID();
+    }
+    if (!cryptoApi || typeof cryptoApi.getRandomValues !== "function") {
+      throw new Error("Este dispositivo não oferece geração segura de identificadores. Atualize o navegador e tente novamente.");
+    }
+    const bytes = new Uint8Array(16);
+    cryptoApi.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
+    return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" +
+      hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+  }
+
   async function currentUser() {
     if (!window.supabase || typeof supabaseClient === "undefined" || !supabaseClient) return null;
     const { data, error } = await supabaseClient.auth.getUser();
@@ -78,8 +95,14 @@
       if (file.size > 8 * 1024 * 1024) throw new Error("O arquivo deve ter no máximo 8 MB.");
       const amount = Number(document.getElementById("bemAmount").value);
       if (!Number.isFinite(amount) || amount <= 0) throw new Error("Informe um valor válido para a conta.");
-      const requestId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
-      const extension = file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "") || "file";
+      const requestId = createRequestUuid();
+      const extensionByMime = {
+        "application/pdf": "pdf",
+        "image/jpeg": "jpg",
+        "image/png": "png"
+      };
+      const extension = extensionByMime[file.type];
+      if (!extension) throw new Error("O formato do arquivo não é permitido.");
       uploadedPath = user.id + "/" + requestId + "/conta." + extension;
       const { error: uploadError } = await supabaseClient.storage.from(bucket).upload(uploadedPath, file, {
         cacheControl: "0", upsert: false, contentType: file.type
@@ -120,7 +143,7 @@
     if (!button) return;
     button.disabled = true;
     const { error } = await supabaseClient.from(table)
-      .update({status:"cancelled",updated_at:new Date().toISOString()})
+      .update({status:"cancelled"})
       .eq("id", button.dataset.cancelRequest)
       .eq("status", "pending_review");
     if (error) showBemMessage("Não foi possível cancelar. Tente novamente.", "error");
