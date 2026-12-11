@@ -1,6 +1,6 @@
 {
-  "version": "1.2.1",
-  "title": "AVOVA GLOBAL atualizado",
-  "message": "Correção: ao entrar, você vai direto ao conteúdo do aplicativo, sem voltar à apresentação inicial.",
+  "version": "1.2.2",
+  "title": "Correção do menu do AVOVA GLOBAL",
+  "message": "Menu flutuante reposicionado para ficar visível no Android. Correção da tela inicial após login.",
   "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk"
 }
