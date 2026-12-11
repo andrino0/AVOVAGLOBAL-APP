@@ -237,8 +237,36 @@
   }
 
   const adminPanel = document.getElementById("bemAdminPanel");
+  const adminVolunteersList = document.getElementById("bemAdminVolunteersList");
   const adminRequestsList = document.getElementById("bemAdminRequestsList");
   const adminPaymentsList = document.getElementById("bemAdminPaymentsList");
+  const volunteerSignupButton = document.getElementById("bemVolunteerSignup");
+  const volunteerSignupMessage = document.getElementById("bemVolunteerSignupMessage");
+
+  if (volunteerSignupButton) {
+    volunteerSignupButton.addEventListener("click", async () => {
+      volunteerSignupButton.disabled = true;
+      if (volunteerSignupMessage) volunteerSignupMessage.textContent = "Enviando pedido de cadastro...";
+      try {
+        const { data, error } = await supabaseClient.rpc("request_avova_bem_volunteer_access");
+        if (error) throw error;
+        if (volunteerSignupMessage) {
+          volunteerSignupMessage.textContent = data === "approved"
+            ? "Seu cadastro de voluntário já está aprovado. As oportunidades serão carregadas."
+            : "Pedido enviado. A equipe AVOVA precisa aprovar seu cadastro antes de liberar as contas.";
+          volunteerSignupMessage.className = "auth-message success";
+        }
+        await refreshVolunteerArea();
+      } catch (error) {
+        if (volunteerSignupMessage) {
+          volunteerSignupMessage.textContent = String(error?.message || error);
+          volunteerSignupMessage.className = "auth-message error";
+        }
+      } finally {
+        volunteerSignupButton.disabled = false;
+      }
+    });
+  }
 
   async function loadAdminPanel() {
     if (!adminPanel) return;
@@ -247,10 +275,26 @@
     adminPanel.hidden = !isAdmin;
     if (!isAdmin) return;
 
-    const [{ data: requests, error: requestsError }, { data: payments, error: paymentsError }] = await Promise.all([
+    const [
+      { data: volunteers, error: volunteersError },
+      { data: requests, error: requestsError },
+      { data: payments, error: paymentsError }
+    ] = await Promise.all([
+      supabaseClient.rpc("admin_list_avova_bem_pending_volunteers"),
       supabaseClient.rpc("admin_list_avova_bem_pending_requests"),
       supabaseClient.rpc("admin_list_avova_bem_pending_payments")
     ]);
+
+    if (adminVolunteersList) {
+      if (volunteersError) adminVolunteersList.textContent = "Não foi possível carregar os cadastros de voluntários.";
+      else if (!volunteers?.length) adminVolunteersList.textContent = "Nenhum cadastro aguardando aprovação.";
+      else adminVolunteersList.innerHTML = volunteers.map(item =>
+        '<div class="bem-request-item"><div><strong>' + escapeText(item.volunteer_email || item.volunteer_id) +
+        '</strong><p>Pedido recebido em ' + new Date(item.requested_at).toLocaleString("pt-BR") +
+        '</p></div><button type="button" data-admin-approve-volunteer="' +
+        escapeText(item.volunteer_id) + '">Aprovar voluntário</button></div>'
+      ).join("");
+    }
 
     if (adminRequestsList) {
       if (requestsError) adminRequestsList.textContent = "Não foi possível carregar as solicitações para análise.";
@@ -286,11 +330,19 @@
 
   if (adminPanel) {
     adminPanel.addEventListener("click", async event => {
-      const button = event.target.closest("button[data-admin-open-doc],button[data-admin-publish],button[data-admin-reject-request],button[data-admin-confirm-payment],button[data-admin-reject-payment]");
+      const button = event.target.closest("button[data-admin-approve-volunteer],button[data-admin-open-doc],button[data-admin-publish],button[data-admin-reject-request],button[data-admin-confirm-payment],button[data-admin-reject-payment]");
       if (!button) return;
       button.disabled = true;
       try {
-        if (button.dataset.adminOpenDoc) {
+        if (button.dataset.adminApproveVolunteer) {
+          const { error } = await supabaseClient.rpc("admin_set_avova_bem_volunteer", {
+            p_user_id: button.dataset.adminApproveVolunteer,
+            p_approved: true,
+            p_notes: "Aprovado pela equipe AVOVA Bem."
+          });
+          if (error) throw error;
+          showVolunteerMessage("Cadastro de voluntário aprovado.", "success");
+        } else if (button.dataset.adminOpenDoc) {
           const popup = window.open("about:blank", "_blank");
           const { data, error } = await supabaseClient.storage.from(bucket).createSignedUrl(button.dataset.documentPath, 300);
           if (error || !data?.signedUrl) throw new Error("Não foi possível abrir o documento para análise.");
