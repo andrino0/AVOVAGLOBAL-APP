@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   release:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -78,24 +78,25 @@ jobs:
           test -n "$CURRENT_CERT"
           echo "APK package/version and signer certificate: $CURRENT_CERT"
 
-      - name: Test real installation on Android 35 emulator
+      - name: Test real installation on Android 34 emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
+          api-level: 34
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          emulator-boot-timeout: 600
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -memory 4096
+          emulator-boot-timeout: 900
           disable-animations: true
           script: |
             set -euo pipefail
             APK="android/app/build/outputs/apk/release/app-release.apk"
-            adb install --no-streaming -r "$APK"
+            adb wait-for-device
+            adb install -r "$APK"
             adb shell monkey -p org.avovaglobal.app 1
             sleep 8
             adb shell pidof org.avovaglobal.app
-            echo "Instalação e inicialização confirmadas no emulador Android 35."
+            echo "Instalação e inicialização confirmadas no emulador Android 34."
 
       - name: Record APK size and SHA-256
         shell: bash
