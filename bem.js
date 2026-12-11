@@ -276,7 +276,9 @@
         if (volunteerSignupMessage) {
           volunteerSignupMessage.textContent = data === "approved"
             ? "Seu cadastro de voluntário já está aprovado. As oportunidades serão carregadas."
-            : "Pedido enviado. A equipe AVOVA precisa aprovar seu cadastro antes de liberar as contas.";
+            : data === "suspended"
+              ? "Seu cadastro está suspenso. Entre em contato com a equipe AVOVA para solicitar uma revisão."
+              : "Pedido enviado. A equipe AVOVA precisa aprovar seu cadastro antes de liberar as contas.";
           volunteerSignupMessage.className = "auth-message success";
         }
         await refreshVolunteerArea();
