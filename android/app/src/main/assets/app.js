@@ -179,3 +179,5 @@ if(updateBell&&updateNotice){
   closeUpdateNotice?.addEventListener("click",()=>{updateNotice.hidden=true;updateBell.setAttribute("aria-expanded","false");});
   checkAvovaUpdate();
 }
+
+// Build trigger for AVOVA GLOBAL 1.2.2.
