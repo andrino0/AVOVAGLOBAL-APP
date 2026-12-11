@@ -6,7 +6,7 @@ on:
       release_tag:
         description: 'Tag da versão oficial'
         required: true
-        default: 'v1.3.7'
+        default: 'v1.3.8'
   push:
     branches:
       - main
@@ -43,6 +43,9 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Validate Android JavaScript syntax
+        run: node --check android/app/src/main/assets/app.js
+
       - name: Restore permanent signing key
         env:
           AVOVA_KEYSTORE_BASE64: ${{ secrets.AVOVA_KEYSTORE_BASE64 }}
@@ -73,15 +76,55 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/avova-signature.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/avova-badging.txt
-          grep -q "package: name='org.avovaglobal.app' versionCode='32' versionName='1.3.7'" /tmp/avova-badging.txt
+          grep -q "package: name='org.avovaglobal.app' versionCode='33' versionName='1.3.8'" /tmp/avova-badging.txt
           CURRENT_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' /tmp/avova-signature.txt)"
           test -n "$CURRENT_CERT"
           echo "APK package/version and signer certificate: $CURRENT_CERT"
 
-      - name: Note emulator test limitation
-        run: |
-          echo "Teste automatizado em emulador foi removido porque o runner hospedado encerra o processo do emulador antes de disponibilizar o dispositivo ADB."
-          echo "A publicação continua bloqueada pelas verificações de integridade, versão e continuidade da assinatura; a instalação final deverá ser validada em aparelho Android real."
+      - name: Test install and in-place update on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-boot-timeout: 600
+          script: |
+            set -euo pipefail
+            PREVIOUS_APK="$RUNNER_TEMP/AVOVAGLOBAL-1.3.7.apk"
+            CURRENT_APK="$GITHUB_WORKSPACE/android/app/build/outputs/apk/release/app-release.apk"
+            curl --fail --location --silent --show-error \
+              "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.3.7/AVOVAGLOBAL.apk" \
+              --output "$PREVIOUS_APK"
+            "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$PREVIOUS_APK"
+            adb install "$PREVIOUS_APK"
+            PREVIOUS_PACKAGE_INFO="$(adb shell dumpsys package org.avovaglobal.app)"
+            [[ "$PREVIOUS_PACKAGE_INFO" == *"versionCode=32"* ]]
+            adb logcat -c
+            PREVIOUS_START="$(adb shell am start -W -n org.avovaglobal.app/.MainActivity)"
+            echo "$PREVIOUS_START"
+            [[ "$PREVIOUS_START" == *"Status: ok"* ]]
+            sleep 8
+            adb shell pidof org.avovaglobal.app
+            adb install -r "$CURRENT_APK"
+            UPDATED_PACKAGE_INFO="$(adb shell dumpsys package org.avovaglobal.app)"
+            [[ "$UPDATED_PACKAGE_INFO" == *"versionCode=33"* ]]
+            [[ "$UPDATED_PACKAGE_INFO" == *"versionName=1.3.8"* ]]
+            adb logcat -c
+            adb shell am force-stop org.avovaglobal.app
+            UPDATED_START="$(adb shell am start -W -n org.avovaglobal.app/.MainActivity)"
+            echo "$UPDATED_START"
+            [[ "$UPDATED_START" == *"Status: ok"* ]]
+            sleep 8
+            adb shell pidof org.avovaglobal.app
+            ANDROID_RUNTIME_LOG="$(adb logcat -d -s AndroidRuntime:E)"
+            if [[ "$ANDROID_RUNTIME_LOG" == *"FATAL EXCEPTION"* ]]; then
+              echo "::error::O aplicativo apresentou uma exceção fatal no emulador."
+              exit 1
+            fi
+            echo "Instalação 1.3.7 e atualização por cima para 1.3.8 concluídas; aplicativo abriu e permaneceu ativo."
 
       - name: Record APK size and SHA-256
         shell: bash
@@ -95,9 +138,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          OLD_APK="$RUNNER_TEMP/avova-1.2.3.apk"
+          OLD_APK="$RUNNER_TEMP/avova-1.3.7.apk"
           curl --fail --location --silent --show-error \
-            "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.2.3/AVOVAGLOBAL.apk" \
+            "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.3.7/AVOVAGLOBAL.apk" \
             --output "$OLD_APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$OLD_APK" | tee /tmp/avova-old-signature.txt
           OLD_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' /tmp/avova-old-signature.txt)"
@@ -105,10 +148,10 @@ jobs:
           test -n "$OLD_CERT"
           test -n "$NEW_CERT"
           if [ "$OLD_CERT" != "$NEW_CERT" ]; then
-            echo "::error::A assinatura da versão nova é diferente da versão 1.2.3. Publicação bloqueada."
+            echo "::error::A assinatura da versão nova é diferente da versão 1.3.7. Publicação bloqueada."
             exit 1
           fi
-          echo "Assinatura idêntica à versão 1.2.3: $NEW_CERT"
+          echo "Assinatura idêntica à versão 1.3.7: $NEW_CERT"
 
       - name: Prepare fixed download filename
         run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
@@ -116,8 +159,8 @@ jobs:
       - name: Publish official APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || 'v1.3.7' }}
-          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.3.7' }}
+          tag_name: ${{ inputs.release_tag || 'v1.3.8' }}
+          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.3.8' }}
           target_commitish: main
           files: android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
           make_latest: true
