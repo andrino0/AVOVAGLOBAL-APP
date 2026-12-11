@@ -275,3 +275,12 @@ body.app-auth-locked main{min-height:calc(100vh - 76px)}
 
 /* AVOVA GLOBAL 1.2.1 — usuário autenticado entra direto no conteúdo do aplicativo. */
 body.app-authenticated main>#inicio{display:none!important}
+
+
+/* AVOVA GLOBAL 1.2.2 — menu flutuante sempre acessível no Android; início institucional oculto após login. */
+body.app-authenticated .hero{display:none!important}
+@media(max-width:800px){
+  .floating-menu{position:fixed!important;right:14px!important;bottom:calc(env(safe-area-inset-bottom, 0px) + 76px)!important;display:flex!important;z-index:10000!important}
+  .floating-menu-toggle{min-height:50px!important;min-width:112px!important}
+  .floating-menu-panel{max-height:calc(100dvh - 190px)!important;overflow-y:auto!important}
+}
