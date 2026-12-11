@@ -10,8 +10,11 @@ on:
   push:
     branches:
       - main
-    tags:
-      - 'v*'
+    # Site-only changes (including app-update.json) must not rebuild/re-release the APK.
+    # Android builds run only when the native app source/configuration changes.
+    paths:
+      - 'android/**'
+      - 'google-services.json'
 
 permissions:
   contents: write
