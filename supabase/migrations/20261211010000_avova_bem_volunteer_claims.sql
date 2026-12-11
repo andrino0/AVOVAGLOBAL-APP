@@ -8,7 +8,6 @@ create table if not exists public.avova_bem_opportunities (
   amount numeric(12,2) not null check (amount > 0),
   due_date date not null,
   city text not null,
-  document_path text not null,
   status text not null default 'available' check (status in ('available','claimed','paid')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -16,7 +15,7 @@ create table if not exists public.avova_bem_opportunities (
 
 alter table public.avova_bem_opportunities enable row level security;
 revoke all on table public.avova_bem_opportunities from anon, public;
-grant select on table public.avova_bem_opportunities to authenticated;
+grant select (request_id, utility_type, amount, due_date, city, status, created_at) on table public.avova_bem_opportunities to authenticated;
 
 create table if not exists public.avova_bem_claims (
   id uuid primary key default gen_random_uuid(),
@@ -81,7 +80,21 @@ begin
         )
       );
   end if;
-end $$;
+end $;
+
+create table if not exists public.avova_bem_claim_documents (
+  request_id uuid not null references public.avova_bem_requests(id) on delete cascade,
+  helper_id uuid not null references auth.users(id) on delete cascade,
+  document_path text not null,
+  created_at timestamptz not null default now(),
+  primary key (request_id, helper_id)
+);
+alter table public.avova_bem_claim_documents enable row level security;
+revoke all on table public.avova_bem_claim_documents from anon, public;
+grant select on table public.avova_bem_claim_documents to authenticated;
+create policy "AVOVA Bem: voluntário consulta somente documento da conta assumida"
+  on public.avova_bem_claim_documents for select to authenticated
+  using (helper_id = (select auth.uid()));
 
 -- Sincroniza a vitrine pública restrita a usuários autenticados quando a equipe
 -- aprova, assume ou encerra uma solicitação. A tabela da solicitação continua privada.
@@ -97,15 +110,14 @@ as $$
 begin
   if new.status = 'available' then
     insert into public.avova_bem_opportunities
-      (request_id, utility_type, amount, due_date, city, document_path, status)
+      (request_id, utility_type, amount, due_date, city, status)
     values
-      (new.id, new.utility_type, new.amount, new.due_date, new.city, new.document_path, 'available')
+      (new.id, new.utility_type, new.amount, new.due_date, new.city, 'available')
     on conflict (request_id) do update
       set utility_type = excluded.utility_type,
           amount = excluded.amount,
           due_date = excluded.due_date,
           city = excluded.city,
-          document_path = excluded.document_path,
           status = 'available',
           updated_at = now();
   elsif new.status in ('claimed','paid') then
@@ -134,17 +146,22 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $$
+as $
+declare
+  v_document_path text;
 begin
   update public.avova_bem_requests
      set status = 'claimed', updated_at = now()
-   where id = new.request_id and status = 'available';
+   where id = new.request_id and status = 'available'
+   returning document_path into v_document_path;
   if not found then
     raise exception 'Esta solicitação não está mais disponível.';
   end if;
+  insert into public.avova_bem_claim_documents (request_id, helper_id, document_path)
+  values (new.request_id, new.helper_id, v_document_path);
   return new;
 end;
-$$;
+$;
 revoke all on function private.claim_avova_bem_opportunity() from public, anon, authenticated;
 
 drop trigger if exists avova_bem_claim_opportunity on public.avova_bem_claims;
