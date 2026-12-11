@@ -181,13 +181,18 @@ alter table public.avova_bem_audit_events enable row level security;
 
 -- Negar por padrão; liberar apenas operações explicitamente usadas pelo cliente.
 revoke all on all tables in schema public from public, anon, authenticated;
-grant select on public.profiles to authenticated;\ngrant update (display_name, city) on public.profiles to authenticated;
-grant select on public.avova_bem_volunteers to authenticated;\ngrant insert (user_id, status, application_note) on public.avova_bem_volunteers to authenticated;
-grant select on public.avova_bem_requests to authenticated;\ngrant insert (requester_id, utility_type, amount, due_date, city, description, status) on public.avova_bem_requests to authenticated;\ngrant update (status) on public.avova_bem_requests to authenticated;
-grant select on public.avova_bem_documents to authenticated;\ngrant insert (request_id, requester_id, storage_path, mime_type, file_size_bytes) on public.avova_bem_documents to authenticated;
+grant select on public.profiles to authenticated;
+grant update (display_name, city) on public.profiles to authenticated;
+grant select on public.avova_bem_volunteers to authenticated;
+grant insert (user_id, status, application_note) on public.avova_bem_volunteers to authenticated;
+grant select on public.avova_bem_requests to authenticated;
+grant insert (requester_id, utility_type, amount, due_date, city, description, status) on public.avova_bem_requests to authenticated;
+grant update (status) on public.avova_bem_requests to authenticated;
+grant select on public.avova_bem_documents to authenticated;
+grant insert (request_id, requester_id, storage_path, mime_type, file_size_bytes) on public.avova_bem_documents to authenticated;
 grant select on public.avova_bem_assignments to authenticated;
 grant select, insert on public.avova_bem_payments to authenticated;
-revoke all on public.avova_bem_audit_events from public, anon, authenticated;\ngrant select on public.avova_bem_audit_events to authenticated;
+grant select on public.avova_bem_audit_events to authenticated;
 
 -- Perfil: cada usuário vê e edita somente o próprio perfil.
 create policy profiles_select_self on public.profiles
@@ -251,7 +256,7 @@ with check (
 
 -- Atribuições: leitura por voluntário participante, solicitante dono e admin.
 -- Criação/alteração exclusivamente por RPC transacional na fase 2.
-create policy audit_select_admin on public.avova_bem_audit_events\nfor select to authenticated\nusing ((select auth.jwt() -> 'app_metadata' ->> 'avova_role') = 'admin');\n\ncreate policy assignments_select_participants_admin on public.avova_bem_assignments
+create policy assignments_select_participants_admin on public.avova_bem_assignments
 for select to authenticated
 using (
   volunteer_id = (select auth.uid())
@@ -281,8 +286,11 @@ using (
 -- INSERT direto de pagamentos não terá policy: o GRANT será removido abaixo.
 revoke insert on public.avova_bem_payments from authenticated;
 
--- Auditoria: sem acesso direto de clientes; RPCs futuras registram os eventos.
-revoke all on public.avova_bem_audit_events from public, anon, authenticated;
+-- Auditoria: leitura somente para admin; escrita exclusiva por RPCs futuras.
+create policy audit_select_admin on public.avova_bem_audit_events
+for select to authenticated
+using ((select auth.jwt() -> 'app_metadata' ->> 'avova_role') = 'admin');
+
 
 -- Bucket privado. O solicitante pode enviar/ler somente o arquivo vinculado à sua solicitação.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
@@ -508,13 +516,17 @@ alter table public.avova_bem_audit_events enable row level security;
 
 -- Negar por padrão; liberar apenas operações explicitamente usadas pelo cliente.
 revoke all on all tables in schema public from public, anon, authenticated;
-grant select on public.profiles to authenticated;\ngrant update (display_name, city) on public.profiles to authenticated;
-grant select on public.avova_bem_volunteers to authenticated;\ngrant insert (user_id, status, application_note) on public.avova_bem_volunteers to authenticated;
-grant select on public.avova_bem_requests to authenticated;\ngrant insert (requester_id, utility_type, amount, due_date, city, description, status) on public.avova_bem_requests to authenticated;\ngrant update (status) on public.avova_bem_requests to authenticated;
-grant select on public.avova_bem_documents to authenticated;\ngrant insert (request_id, requester_id, storage_path, mime_type, file_size_bytes) on public.avova_bem_documents to authenticated;
+grant select on public.profiles to authenticated;
+grant update (display_name, city) on public.profiles to authenticated;
+grant select on public.avova_bem_volunteers to authenticated;
+grant insert (user_id, status, application_note) on public.avova_bem_volunteers to authenticated;
+grant select on public.avova_bem_requests to authenticated;
+grant insert (requester_id, utility_type, amount, due_date, city, description, status) on public.avova_bem_requests to authenticated;
+grant update (status) on public.avova_bem_requests to authenticated;
+grant select on public.avova_bem_documents to authenticated;
+grant insert (request_id, requester_id, storage_path, mime_type, file_size_bytes) on public.avova_bem_documents to authenticated;
 grant select on public.avova_bem_assignments to authenticated;
 grant select, insert on public.avova_bem_payments to authenticated;
-revoke all on public.avova_bem_audit_events from public, anon, authenticated;\ngrant select on public.avova_bem_audit_events to authenticated;
 
 -- Perfil: cada usuário vê e edita somente o próprio perfil.
 create policy profiles_select_self on public.profiles
@@ -578,7 +590,7 @@ with check (
 
 -- Atribuições: leitura por voluntário participante, solicitante dono e admin.
 -- Criação/alteração exclusivamente por RPC transacional na fase 2.
-create policy audit_select_admin on public.avova_bem_audit_events\nfor select to authenticated\nusing ((select auth.jwt() -> 'app_metadata' ->> 'avova_role') = 'admin');\n\ncreate policy assignments_select_participants_admin on public.avova_bem_assignments
+create policy assignments_select_participants_admin on public.avova_bem_assignments
 for select to authenticated
 using (
   volunteer_id = (select auth.uid())
@@ -609,7 +621,6 @@ using (
 revoke insert on public.avova_bem_payments from authenticated;
 
 -- Auditoria: sem acesso direto de clientes; RPCs futuras registram os eventos.
-revoke all on public.avova_bem_audit_events from public, anon, authenticated;
 
 -- Bucket privado. O solicitante pode enviar/ler somente o arquivo vinculado à sua solicitação.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
