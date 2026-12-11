@@ -7,6 +7,32 @@ create schema if not exists private;
 create schema if not exists avova_bem_private;
 revoke all on schema avova_bem_private from public, anon, authenticated;
 
+-- Caminho do documento: exatamente requester_id/request_id/arquivo.ext.
+-- Falha fechada se já existir uma constraint de mesmo nome para revisão manual.
+do $constraint$
+begin
+  if exists (
+    select 1 from pg_catalog.pg_constraint
+    where conrelid = 'public.avova_bem_requests'::regclass
+      and conname = 'avova_bem_document_path_owner_check'
+  ) then
+    raise exception 'A constraint avova_bem_document_path_owner_check já existe; confira sua definição antes de prosseguir.';
+  end if;
+  alter table public.avova_bem_requests
+    add constraint avova_bem_document_path_owner_check
+    check (
+      document_path is not null
+      and array_length(string_to_array(document_path, '/'), 1) = 3
+      and split_part(document_path, '/', 1) = requester_id::text
+      and split_part(document_path, '/', 2) = id::text
+      and split_part(document_path, '/', 3)
+        ~* '^[A-Za-z0-9][A-Za-z0-9_-]*\.(pdf|jpe?g|png)$'
+    ) not valid;
+  alter table public.avova_bem_requests
+    validate constraint avova_bem_document_path_owner_check;
+end;
+$constraint$;
+
 create table public.avova_bem_volunteers (
   user_id uuid primary key references auth.users(id) on delete cascade,
   status text not null default 'pending' check (status in ('pending','approved','suspended')),
@@ -142,11 +168,11 @@ begin
   insert into public.avova_bem_volunteers as existing(user_id,status,updated_at)
   values (auth.uid(),'pending',now())
   on conflict (user_id) do update
-    set status=case when existing.status='approved'
-                    then 'approved' else 'pending' end,
+    set status=case when existing.status in ('approved','suspended')
+                    then existing.status else 'pending' end,
         approved_by=case when existing.status='approved' then existing.approved_by else null end,
         approved_at=case when existing.status='approved' then existing.approved_at else null end,
-        notes=case when existing.status='approved' then existing.notes else null end,
+        notes=case when existing.status in ('approved','suspended') then existing.notes else null end,
         updated_at=now()
   returning status into v_status;
   insert into public.avova_bem_audit_events(actor_id,event_type)
@@ -165,9 +191,23 @@ language plpgsql security definer
 set search_path = ''
 as $$
 declare v_status text;
+        v_current_status text;
 begin
   if auth.uid() is null or (auth.jwt()->'app_metadata'->>'avova_role') is distinct from 'admin' then
     raise exception 'Ação restrita à administração.';
+  end if;
+  if p_user_id is null or p_approved is null then
+    raise exception 'Informe o voluntário e a decisão administrativa.';
+  end if;
+  select v.status into v_current_status
+    from public.avova_bem_volunteers v
+   where v.user_id=p_user_id
+   for update;
+  if not p_approved and exists (
+    select 1 from public.avova_bem_assignments a
+    where a.volunteer_id=p_user_id and a.status='active'
+  ) then
+    raise exception 'Libere ou conclua as atribuições ativas antes de suspender este voluntário.';
   end if;
   v_status := case when p_approved then 'approved' else 'suspended' end;
   insert into public.avova_bem_volunteers(user_id,status,approved_by,approved_at,notes,updated_at)
@@ -195,6 +235,7 @@ begin
   if auth.uid() is null or (auth.jwt()->'app_metadata'->>'avova_role') is distinct from 'admin' then
     raise exception 'Ação restrita à administração.';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_request_id::text, 0));
   select * into r from public.avova_bem_requests where id=p_request_id for update;
   if not found or r.status <> 'pending_review' then
     raise exception 'Solicitação não encontrada ou fora da etapa de análise.';
@@ -202,6 +243,9 @@ begin
   if r.document_path is null
      or split_part(r.document_path,'/',1) <> r.requester_id::text
      or split_part(r.document_path,'/',2) <> r.id::text
+     or array_length(string_to_array(r.document_path, '/'), 1) <> 3
+     or split_part(r.document_path, '/', 3)
+        !~* '^[A-Za-z0-9][A-Za-z0-9_-]*\.(pdf|jpe?g|png)$'
      or not exists (
        select 1 from storage.objects o
        where o.bucket_id='avova-bem-private' and o.name=r.document_path
@@ -229,23 +273,33 @@ as $$
 declare v_op public.avova_bem_opportunities%rowtype;
         v_req public.avova_bem_requests%rowtype;
         v_assignment uuid;
+        v_volunteer_status text;
 begin
   if auth.uid() is null then raise exception 'Entre na sua conta AVOVA.'; end if;
-  if not exists (select 1 from public.avova_bem_volunteers v
-                 where v.user_id=auth.uid() and v.status='approved') then
+  select v.status into v_volunteer_status
+    from public.avova_bem_volunteers v
+   where v.user_id=auth.uid()
+   for share;
+  if v_volunteer_status is distinct from 'approved' then
     raise exception 'Seu cadastro de voluntário ainda não foi aprovado.';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_request_id::text, 0));
+  select * into v_req from public.avova_bem_requests
+   where id=p_request_id for update;
+  if not found or v_req.status <> 'available' then
+    raise exception 'Esta conta não está mais disponível.';
   end if;
   select * into v_op from public.avova_bem_opportunities
    where request_id=p_request_id for update;
   if not found or v_op.status <> 'available' then
     raise exception 'Esta conta não está mais disponível.';
   end if;
-  select * into v_req from public.avova_bem_requests
-   where id=p_request_id for update;
-  if not found or v_req.status <> 'available'
-     or v_req.document_path is null
+  if v_req.document_path is null
      or split_part(v_req.document_path,'/',1) <> v_req.requester_id::text
      or split_part(v_req.document_path,'/',2) <> v_req.id::text
+     or array_length(string_to_array(v_req.document_path, '/'), 1) <> 3
+     or split_part(v_req.document_path, '/', 3)
+        !~* '^[A-Za-z0-9][A-Za-z0-9_-]*\.(pdf|jpe?g|png)$'
      or not exists (select 1 from storage.objects o
                     where o.bucket_id='avova-bem-private' and o.name=v_req.document_path) then
     raise exception 'A solicitação ou o documento não está disponível para liberação.';
@@ -274,21 +328,26 @@ as $$
 declare v_assignment public.avova_bem_assignments%rowtype;
         v_request public.avova_bem_requests%rowtype;
         v_payment uuid;
+        v_volunteer_status text;
 begin
   if auth.uid() is null then raise exception 'Entre na sua conta AVOVA.'; end if;
-  if not exists (select 1 from public.avova_bem_volunteers v
-                 where v.user_id=auth.uid() and v.status='approved') then
+  select v.status into v_volunteer_status
+    from public.avova_bem_volunteers v
+   where v.user_id=auth.uid()
+   for share;
+  if v_volunteer_status is distinct from 'approved' then
     raise exception 'Seu cadastro de voluntário não está aprovado.';
   end if;
-  select * into v_assignment from public.avova_bem_assignments
-   where request_id=p_request_id and volunteer_id=auth.uid() and status='active'
-   for update;
-  if not found then raise exception 'Você não possui uma atribuição ativa para esta conta.'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_request_id::text, 0));
   select * into v_request from public.avova_bem_requests
    where id=p_request_id for update;
   if not found or v_request.status <> 'claimed' then
     raise exception 'A conta não está na etapa de pagamento.';
   end if;
+  select * into v_assignment from public.avova_bem_assignments
+   where request_id=p_request_id and volunteer_id=auth.uid() and status='active'
+   for update;
+  if not found then raise exception 'Você não possui uma atribuição ativa para esta conta.'; end if;
   if p_paid_amount is null or p_paid_amount <= 0 or p_paid_amount <> v_request.amount then
     raise exception 'O valor informado precisa ser igual ao valor aprovado da conta.';
   end if;
@@ -318,18 +377,36 @@ as $$
 declare v_payment public.avova_bem_payments%rowtype;
         v_assignment public.avova_bem_assignments%rowtype;
         v_request public.avova_bem_requests%rowtype;
+        v_op public.avova_bem_opportunities%rowtype;
+        v_request_id uuid;
 begin
   if auth.uid() is null or (auth.jwt()->'app_metadata'->>'avova_role') is distinct from 'admin' then
     raise exception 'Ação restrita à administração.';
   end if;
-  select * into v_payment from public.avova_bem_payments where id=p_payment_id for update;
-  if not found or v_payment.status <> 'pending_confirmation' then
-    raise exception 'Pagamento não encontrado ou já analisado.';
+  if p_confirm is null then raise exception 'Informe se o pagamento foi confirmado ou recusado.'; end if;
+  if not p_confirm and nullif(trim(p_review_note),'') is null then
+    raise exception 'Informe o motivo para não confirmar o pagamento.';
+  end if;
+  select p.request_id into v_request_id
+    from public.avova_bem_payments p where p.id=p_payment_id;
+  if not found then raise exception 'Pagamento não encontrado ou já analisado.'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_request_id::text, 0));
+  select * into v_request from public.avova_bem_requests
+   where id=v_request_id for update;
+  if not found or v_request.status <> 'claimed' then
+    raise exception 'A solicitação não está mais na etapa de pagamento.';
+  end if;
+  select * into v_op from public.avova_bem_opportunities
+   where request_id=v_request_id for update;
+  if not found or v_op.status <> 'claimed' then
+    raise exception 'A oportunidade não está mais na etapa de pagamento.';
   end if;
   select * into v_assignment from public.avova_bem_assignments
-   where id=v_payment.assignment_id for update;
-  select * into v_request from public.avova_bem_requests
-   where id=v_payment.request_id for update;
+   where request_id=v_request_id and status='active' for update;
+  select * into v_payment from public.avova_bem_payments where id=p_payment_id for update;
+  if not found or v_payment.status <> 'pending_confirmation' or v_payment.request_id <> v_request_id then
+    raise exception 'Pagamento não encontrado ou já analisado.';
+  end if;
   if v_assignment.id is null or v_request.id is null
      or v_assignment.status <> 'active' or v_request.status <> 'claimed'
      or v_assignment.volunteer_id <> v_payment.volunteer_id
@@ -341,9 +418,6 @@ begin
     set status=case when p_confirm then 'confirmed' else 'rejected' end,
         reviewed_at=now(),reviewed_by=auth.uid(),review_note=left(p_review_note,1000)
     where id=p_payment_id;
-  if not p_confirm and nullif(trim(p_review_note),'') is null then
-    raise exception 'Informe o motivo para não confirmar o pagamento.';
-  end if;
   if p_confirm then
     update public.avova_bem_assignments set status='completed',ended_at=now(),
       ended_by=auth.uid(),end_reason='payment_confirmed' where id=v_assignment.id and status='active';
@@ -371,15 +445,26 @@ language plpgsql security definer
 set search_path = ''
 as $$
 declare v_assignment public.avova_bem_assignments%rowtype;
+        v_request_id uuid;
+        v_request public.avova_bem_requests%rowtype;
+        v_op public.avova_bem_opportunities%rowtype;
 begin
   if auth.uid() is null or (auth.jwt()->'app_metadata'->>'avova_role') is distinct from 'admin' then
     raise exception 'Ação restrita à administração.';
   end if;
   if nullif(trim(p_reason),'') is null then raise exception 'Informe o motivo da liberação.'; end if;
+  select a.request_id into v_request_id
+    from public.avova_bem_assignments a where a.id=p_assignment_id;
+  if not found then raise exception 'Atribuição não encontrada ou não está ativa.'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_request_id::text, 0));
+  select * into v_request from public.avova_bem_requests where id=v_request_id for update;
+  select * into v_op from public.avova_bem_opportunities where request_id=v_request_id for update;
   select * into v_assignment from public.avova_bem_assignments
    where id=p_assignment_id for update;
-  if not found or v_assignment.status <> 'active' then
-    raise exception 'Atribuição não encontrada ou não está ativa.';
+  if not found or v_assignment.status <> 'active'
+     or v_request.id is null or v_request.status <> 'claimed'
+     or v_op.request_id is null or v_op.status <> 'claimed' then
+    raise exception 'Atribuição ou solicitação não está mais ativa.';
   end if;
   if exists (select 1 from public.avova_bem_payments p
              where p.assignment_id=v_assignment.id and p.status='pending_confirmation') then
@@ -450,7 +535,10 @@ begin
   where r.id=p_request_id and r.status='claimed'
     and a.volunteer_id=auth.uid() and a.status='active'
     and split_part(r.document_path,'/',1)=r.requester_id::text
-    and split_part(r.document_path,'/',2)=r.id::text;
+    and split_part(r.document_path,'/',2)=r.id::text
+    and array_length(string_to_array(r.document_path, '/'), 1)=3
+    and split_part(r.document_path, '/', 3)
+      ~* '^[A-Za-z0-9][A-Za-z0-9_-]*\.(pdf|jpe?g|png)$';
   if v_path is null then raise exception 'Documento indisponível para esta atribuição.'; end if;
   return v_path;
 end;
@@ -480,6 +568,9 @@ as $secure$
       and r.document_path=p_object_name
       and split_part(p_object_name,'/',1)=r.requester_id::text
       and split_part(p_object_name,'/',2)=r.id::text
+      and array_length(string_to_array(p_object_name, '/'), 1)=3
+      and split_part(p_object_name, '/', 3)
+        ~* '^[A-Za-z0-9][A-Za-z0-9_-]*\.(pdf|jpe?g|png)$'
   );
 $secure$;
 revoke all on function avova_bem_private.can_read_document(text) from public, anon;
@@ -595,6 +686,7 @@ begin
     raise exception 'Ação restrita à administração.';
   end if;
   if nullif(trim(p_reason),'') is null then raise exception 'Informe o motivo da recusa.'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_request_id::text, 0));
   select * into v_request from public.avova_bem_requests
    where id=p_request_id for update;
   if not found or v_request.status <> 'pending_review' then
