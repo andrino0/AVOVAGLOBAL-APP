@@ -472,6 +472,78 @@ create policy "AVOVA Bem: administração consulta documentos para análise"
     and (select auth.jwt())->'app_metadata'->>'avova_role'='admin'
   );
 
+-- Filas administrativas: expõem somente o necessário para revisão interna.
+create or replace function public.admin_list_avova_bem_pending_requests()
+returns table (
+  request_id uuid, utility_type text, amount numeric, due_date date,
+  city text, description text, document_path text, created_at timestamptz
+)
+language plpgsql security definer
+set search_path = ''
+as $
+begin
+  if auth.uid() is null or (auth.jwt()->'app_metadata'->>'avova_role') is distinct from 'admin' then
+    raise exception 'Ação restrita à administração.';
+  end if;
+  return query
+    select r.id,r.utility_type,r.amount,r.due_date,r.city,r.description,r.document_path,r.created_at
+    from public.avova_bem_requests r
+    where r.status='pending_review'
+    order by r.created_at asc;
+end;
+$;
+revoke all on function public.admin_list_avova_bem_pending_requests() from public, anon;
+grant execute on function public.admin_list_avova_bem_pending_requests() to authenticated;
+
+create or replace function public.admin_list_avova_bem_pending_payments()
+returns table (
+  payment_id uuid, request_id uuid, paid_amount numeric, paid_at timestamptz,
+  receipt_reference text, volunteer_id uuid, reported_at timestamptz
+)
+language plpgsql security definer
+set search_path = ''
+as $
+begin
+  if auth.uid() is null or (auth.jwt()->'app_metadata'->>'avova_role') is distinct from 'admin' then
+    raise exception 'Ação restrita à administração.';
+  end if;
+  return query
+    select p.id,p.request_id,p.paid_amount,p.paid_at,p.receipt_reference,p.volunteer_id,p.reported_at
+    from public.avova_bem_payments p
+    where p.status='pending_confirmation'
+    order by p.reported_at asc;
+end;
+$;
+revoke all on function public.admin_list_avova_bem_pending_payments() from public, anon;
+grant execute on function public.admin_list_avova_bem_pending_payments() to authenticated;
+
+create or replace function public.admin_reject_avova_bem_request(
+  p_request_id uuid, p_reason text
+) returns void
+language plpgsql security definer
+set search_path = ''
+as $
+declare v_request public.avova_bem_requests%rowtype;
+begin
+  if auth.uid() is null or (auth.jwt()->'app_metadata'->>'avova_role') is distinct from 'admin' then
+    raise exception 'Ação restrita à administração.';
+  end if;
+  if nullif(trim(p_reason),'') is null then raise exception 'Informe o motivo da recusa.'; end if;
+  select * into v_request from public.avova_bem_requests
+   where id=p_request_id for update;
+  if not found or v_request.status <> 'pending_review' then
+    raise exception 'Solicitação não encontrada ou fora da etapa de análise.';
+  end if;
+  update public.avova_bem_requests set status='rejected',updated_at=now()
+   where id=p_request_id and status='pending_review';
+  if not found then raise exception 'Não foi possível recusar a solicitação.'; end if;
+  insert into public.avova_bem_audit_events(actor_id,event_type,request_id,details)
+  values (auth.uid(),'request_rejected',p_request_id,jsonb_build_object('reason',left(p_reason,500)));
+end;
+$;
+revoke all on function public.admin_reject_avova_bem_request(uuid,text) from public, anon;
+grant execute on function public.admin_reject_avova_bem_request(uuid,text) to authenticated;
+
 comment on table public.avova_bem_volunteers is 'Aprovação administrativa de voluntários AVOVA Bem.';
 comment on table public.avova_bem_assignments is 'Histórico de atribuições de contas a voluntários.';
 comment on table public.avova_bem_payments is 'Comprovantes/referências de pagamentos diretos, sujeitos à confirmação administrativa.';
