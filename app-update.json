@@ -1,6 +1,6 @@
 {
-  "version": "1.3.2",
-  "title": "Cabeçalho e logomarca ajustados",
-  "message": "Menu superior centralizado e logomarca totalmente visível em celulares.",
+  "version": "1.3.3",
+  "title": "Logomarca afastada da câmera",
+  "message": "Cabeçalho reposicionado abaixo da barra de status e do recorte da câmera em celulares.",
   "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk"
 }
