@@ -244,3 +244,30 @@ footer{background:#031326;color:#C8D9E1}
     min-height:48px;
   }
 }
+
+
+/* AVOVA GLOBAL 1.2.0 — tela de autenticação obrigatória no APK.
+   O site institucional (GitHub Pages) não utiliza esta folha de estilos. */
+body.app-auth-locked main>section:not(#conta),
+body.app-auth-locked footer,
+body.app-auth-locked #mainNav,
+body.app-auth-locked #updateBell,
+body.app-auth-locked .floating-menu{
+  display:none!important;
+}
+body.app-auth-locked #conta{
+  display:block!important;
+  min-height:calc(100vh - 96px);
+  padding:38px 18px 54px;
+}
+body.app-auth-locked .topbar{
+  min-height:76px!important;
+  height:auto!important;
+  padding:12px 16px!important;
+}
+body.app-auth-locked .brand img{
+  width:min(190px,62vw)!important;
+  max-height:70px!important;
+  object-fit:contain!important;
+}
+body.app-auth-locked main{min-height:calc(100vh - 76px)}
