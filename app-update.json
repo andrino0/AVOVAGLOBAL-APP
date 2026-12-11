@@ -1,6 +1,6 @@
 {
-  "version": "1.1.9",
-  "title": "Melhorias de visualização no Android",
-  "message": "O AVOVA GLOBAL foi ajustado para respeitar a área da câmera, a barra superior e a navegação inferior em celulares Android. Atualize para ter mais espaço e visualizar melhor o cabeçalho e o menu.",
+  "version": "1.2.0",
+  "title": "Cadastro obrigatório para usar o aplicativo",
+  "message": "Agora é necessário criar uma conta ou entrar para acessar as áreas internas do AVOVA GLOBAL.",
   "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk"
 }
