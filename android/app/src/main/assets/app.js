@@ -52,10 +52,16 @@ function setAuthView(user){
   if(!authSignedOut||!authSignedIn)return;
   authSignedOut.hidden=!!user;
   authSignedIn.hidden=!user;
+  document.body.classList.toggle("app-auth-locked",!user);
   if(user){
     const name=user.user_metadata?.display_name||user.user_metadata?.name||"Bem-vindo(a)!";
     document.getElementById("signedInName").textContent=name;
     document.getElementById("signedInEmail").textContent=user.email||"";
+    closeFloatingMenu();
+    window.scrollTo(0,0);
+  }else{
+    closeFloatingMenu();
+    window.scrollTo(0,0);
   }
 }
 function setAuthTab(tab){
@@ -139,7 +145,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.1.9";
+const AVOVA_APP_VERSION="1.2.0";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
