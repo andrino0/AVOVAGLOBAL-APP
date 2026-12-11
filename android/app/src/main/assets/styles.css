@@ -284,3 +284,45 @@ body.app-authenticated .hero{display:none!important}
   .floating-menu-toggle{min-height:50px!important;min-width:112px!important}
   .floating-menu-panel{max-height:calc(100dvh - 190px)!important;overflow-y:auto!important}
 }
+
+
+/* AVOVA GLOBAL 1.2.3 — ajustes finais responsivos para Android com recortes e barras do sistema. */
+@media(max-width:800px){
+  .topbar{
+    padding-top:max(18px, env(safe-area-inset-top, 0px))!important;
+    padding-right:64px!important;
+    padding-bottom:14px!important;
+    padding-left:16px!important;
+    gap:12px!important;
+    overflow:visible!important;
+  }
+  .brand{width:100%!important;min-height:58px!important;padding:0 4px!important;justify-content:center!important}
+  .brand img{width:min(150px,48vw)!important;max-width:100%!important;max-height:76px!important}
+  .update-bell{top:16px!important;right:12px!important;width:42px!important;min-width:42px!important;height:42px!important;z-index:20!important}
+  #mainNav{display:flex!important;width:100%!important;flex-wrap:wrap!important;justify-content:center!important;overflow:visible!important;white-space:normal!important}
+  #mainNav a{flex:1 1 calc(50% - 7px)!important;max-width:calc(50% - 4px)!important;min-width:0!important;white-space:normal!important}
+  .floating-menu{
+    position:fixed!important;
+    right:14px!important;
+    bottom:14px!important;
+    left:auto!important;
+    top:auto!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:flex-end!important;
+    z-index:2147483000!important;
+    margin:0!important;
+    padding:0!important;
+    pointer-events:auto!important;
+  }
+  .floating-menu-toggle{min-width:112px!important;min-height:48px!important;touch-action:manipulation!important}
+  .floating-menu-panel{
+    position:static!important;
+    max-height:calc(100dvh - 150px)!important;
+    max-height:calc(100vh - 150px)!important;
+    min-width:min(220px,calc(100vw - 28px))!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+  }
+}
+body.app-authenticated .hero{display:none!important}
