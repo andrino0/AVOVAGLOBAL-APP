@@ -222,7 +222,7 @@ grant execute on function public.admin_publish_avova_bem_request(uuid) to authen
 -- Reserva atômica: bloqueia a oportunidade, valida voluntário e documento, cria atribuição
 -- e altera os estados na mesma transação. Não há INSERT direto permitido nas tabelas.
 create or replace function public.claim_avova_bem_request(p_request_id uuid)
-returns table (assignment_id uuid, document_path text)
+returns table (assignment_id uuid)
 language plpgsql security definer
 set search_path = ''
 as $$
@@ -256,7 +256,7 @@ begin
   update public.avova_bem_opportunities set status='claimed',updated_at=now() where request_id=p_request_id;
   insert into public.avova_bem_audit_events(actor_id,event_type,request_id,assignment_id)
   values (auth.uid(),'request_claimed',p_request_id,v_assignment);
-  return query select v_assignment,v_req.document_path;
+  return query select v_assignment;
 end;
 $$;
 revoke all on function public.claim_avova_bem_request(uuid) from public, anon;
@@ -459,7 +459,7 @@ revoke all on function public.get_my_avova_bem_document_path(uuid) from public, 
 grant execute on function public.get_my_avova_bem_document_path(uuid) to authenticated;
 
 -- Helper privado: consulta dados protegidos sem depender das políticas RLS da tabela
--- do solicitante. O schema private não é exposto pela Data API.
+-- do solicitante. O schema dedicado não é exposto pela Data API.
 grant usage on schema avova_bem_private to authenticated;
 create or replace function avova_bem_private.can_read_document(p_object_name text)
 returns boolean
