@@ -18,7 +18,7 @@ permissions:
 
 concurrency:
   group: avova-android-release
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   release:
