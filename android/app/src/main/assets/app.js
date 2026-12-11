@@ -149,7 +149,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.3.6";
+const AVOVA_APP_VERSION="1.3.7";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -158,6 +158,16 @@ const updateNoticeText=document.getElementById("updateNoticeText");
 const updateDownloadButton=document.getElementById("updateDownloadButton");
 const closeUpdateNotice=document.getElementById("closeUpdateNotice");
 const versionFooter=document.getElementById("appVersionFooter");
+function positionUpdateNotice(){
+  if(!updateNotice||updateNotice.hidden)return;
+  const headerBottom=pageHeader?.getBoundingClientRect().bottom??0;
+  const top=Math.max(12,Math.ceil(headerBottom+10));
+  const available=Math.max(180,window.innerHeight-top-24);
+  updateNotice.style.setProperty("--avova-update-top",top+"px");
+  updateNotice.style.setProperty("--avova-update-max-height",available+"px");
+}
+window.addEventListener("resize",positionUpdateNotice,{passive:true});
+window.addEventListener("scroll",positionUpdateNotice,{passive:true});
 if(versionFooter)versionFooter.textContent="Versão do aplicativo: "+AVOVA_APP_VERSION;
 let avovaUpdateAvailable=false;
 async function checkAvovaUpdate(){
@@ -176,7 +186,7 @@ async function checkAvovaUpdate(){
   }catch(error){console.warn("Não foi possível verificar atualizações do AVOVA GLOBAL.",error);}
 }
 if(updateBell&&updateNotice){
-  updateBell.addEventListener("click",()=>{updateNotice.hidden=!updateNotice.hidden;updateBell.setAttribute("aria-expanded",String(!updateNotice.hidden));if(!updateNotice.hidden&&!avovaUpdateAvailable){if(updateNoticeTitle)updateNoticeTitle.textContent="AVOVA GLOBAL atualizado";if(updateNoticeText)updateNoticeText.textContent="Você está utilizando a versão "+AVOVA_APP_VERSION+".";if(updateDownloadButton)updateDownloadButton.hidden=true;}});
+  updateBell.addEventListener("click",()=>{updateNotice.hidden=!updateNotice.hidden;updateBell.setAttribute("aria-expanded",String(!updateNotice.hidden));if(!updateNotice.hidden){positionUpdateNotice();if(!avovaUpdateAvailable){if(updateNoticeTitle)updateNoticeTitle.textContent="AVOVA GLOBAL atualizado";if(updateNoticeText)updateNoticeText.textContent="Você está utilizando a versão "+AVOVA_APP_VERSION+".";if(updateDownloadButton)updateDownloadButton.hidden=true;}}});
   closeUpdateNotice?.addEventListener("click",()=>{updateNotice.hidden=true;updateBell.setAttribute("aria-expanded","false");});
   updateDownloadButton?.addEventListener("click",()=>{
     updateDownloadButton.textContent="Abrindo download...";
@@ -188,4 +198,4 @@ if(updateBell&&updateNotice){
   checkAvovaUpdate();
 }
 
-// Build trigger for AVOVA GLOBAL 1.2.4.
+// Build trigger for AVOVA GLOBAL 1.3.7 — painel dinâmico e menu redondo.

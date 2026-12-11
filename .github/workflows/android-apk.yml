@@ -6,7 +6,7 @@ on:
       release_tag:
         description: 'Tag da versão oficial'
         required: true
-        default: 'v1.3.6'
+        default: 'v1.3.7'
   push:
     branches:
       - main
@@ -73,7 +73,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/avova-signature.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/avova-badging.txt
-          grep -q "package: name='org.avovaglobal.app' versionCode='31' versionName='1.3.6'" /tmp/avova-badging.txt
+          grep -q "package: name='org.avovaglobal.app' versionCode='32' versionName='1.3.7'" /tmp/avova-badging.txt
           CURRENT_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' /tmp/avova-signature.txt)"
           test -n "$CURRENT_CERT"
           echo "APK package/version and signer certificate: $CURRENT_CERT"
@@ -116,8 +116,8 @@ jobs:
       - name: Publish official APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || 'v1.3.6' }}
-          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.3.6' }}
+          tag_name: ${{ inputs.release_tag || 'v1.3.7' }}
+          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.3.7' }}
           target_commitish: main
           files: android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
           make_latest: true
