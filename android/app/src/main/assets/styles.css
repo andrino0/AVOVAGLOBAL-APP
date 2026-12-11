@@ -563,13 +563,14 @@ body.app-authenticated .hero{display:none!important}
   }
   #updateNotice:not([hidden]){
     position:fixed!important;
-    top:max(76px,calc(env(safe-area-inset-top,0px) + 24px))!important;
+    box-sizing:border-box!important;
+    top:max(68px,calc(env(safe-area-inset-top,0px) + 58px))!important;
     right:10px!important;left:10px!important;
     bottom:auto!important;
     box-sizing:border-box!important;
     width:auto!important;max-width:520px!important;
-    max-height:calc(100vh - 96px)!important;
-    max-height:calc(100dvh - 96px)!important;
+    max-height:calc(100vh - 110px)!important;
+    max-height:calc(100dvh - max(110px, env(safe-area-inset-top, 0px) + 90px))!important;
     margin-left:auto!important;margin-right:auto!important;
     overflow-x:hidden!important;overflow-y:auto!important;
     z-index:2147483001!important;
