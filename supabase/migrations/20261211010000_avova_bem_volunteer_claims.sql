@@ -348,9 +348,6 @@ begin
    where request_id=p_request_id and volunteer_id=auth.uid() and status='active'
    for update;
   if not found then raise exception 'Você não possui uma atribuição ativa para esta conta.'; end if;
-  if not found or v_request.status <> 'claimed' then
-    raise exception 'A conta não está na etapa de pagamento.';
-  end if;
   if p_paid_amount is null or p_paid_amount <= 0 or p_paid_amount <> v_request.amount then
     raise exception 'O valor informado precisa ser igual ao valor aprovado da conta.';
   end if;
