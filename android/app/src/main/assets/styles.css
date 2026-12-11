@@ -643,3 +643,5 @@ body.app-authenticated .hero{display:none!important}
   .floating-menu{right:12px!important;bottom:14px!important}
   .floating-menu-panel{min-width:min(210px,calc(100vw - 24px))!important}
 }
+
+/* Build trigger: menu web parity release 1.3.9 */
