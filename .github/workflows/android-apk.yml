@@ -100,7 +100,7 @@ jobs:
         run: |
           set -euo pipefail
           APK="android/app/build/outputs/apk/release/app-release.apk"
-          stat --printf="APK size: %s bytes\\n" "$APK"
+          echo "APK size: $(wc -c < "$APK") bytes"
           sha256sum "$APK"
 
       - name: Compare signing certificate with previously published APK
@@ -129,7 +129,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ inputs.release_tag || 'v1.3.0' }}
-          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.2.4' }}
+          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.3.0' }}
           target_commitish: main
           files: android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
           make_latest: true
