@@ -143,6 +143,9 @@ begin
   on conflict (user_id) do update
     set status=case when existing.status='approved'
                     then 'approved' else 'pending' end,
+        approved_by=case when existing.status='approved' then existing.approved_by else null end,
+        approved_at=case when existing.status='approved' then existing.approved_at else null end,
+        notes=case when existing.status='approved' then existing.notes else null end,
         updated_at=now()
   returning status into v_status;
   insert into public.avova_bem_audit_events(actor_id,event_type)
