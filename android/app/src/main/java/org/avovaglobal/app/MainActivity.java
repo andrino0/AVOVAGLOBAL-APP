@@ -56,8 +56,6 @@ public class MainActivity extends Activity {
             view.setPadding(safeInsets.left, safeInsets.top, safeInsets.right, safeInsets.bottom);
             return WindowInsetsCompat.CONSUMED;
         });
-        ViewCompat.requestApplyInsets(webView);
-
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -123,6 +121,8 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(webView);
+        // Solicita os recuos depois que o WebView já está anexado à janela.
+        ViewCompat.requestApplyWindowInsets(webView);
         if (savedInstanceState == null) {
             webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
         } else {
