@@ -18,7 +18,19 @@ alter table public.avova_bem_opportunities enable row level security;
 revoke all on table public.avova_bem_opportunities from anon, public;
 grant select on table public.avova_bem_opportunities to authenticated;
 
-do $$
+create table if not exists public.avova_bem_claims (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null unique references public.avova_bem_requests(id) on delete cascade,
+  helper_id uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'active' check (status in ('active','completed','withdrawn')),
+  created_at timestamptz not null default now()
+);
+
+alter table public.avova_bem_claims enable row level security;
+revoke all on table public.avova_bem_claims from anon, public;
+grant select, insert on table public.avova_bem_claims to authenticated;
+
+do $
 begin
   if not exists (
     select 1 from pg_policies
@@ -35,19 +47,7 @@ begin
         )
       );
   end if;
-end $$;
-
-create table if not exists public.avova_bem_claims (
-  id uuid primary key default gen_random_uuid(),
-  request_id uuid not null unique references public.avova_bem_requests(id) on delete cascade,
-  helper_id uuid not null references auth.users(id) on delete cascade,
-  status text not null default 'active' check (status in ('active','completed','withdrawn')),
-  created_at timestamptz not null default now()
-);
-
-alter table public.avova_bem_claims enable row level security;
-revoke all on table public.avova_bem_claims from anon, public;
-grant select, insert on table public.avova_bem_claims to authenticated;
+end $;
 
 do $$
 begin
