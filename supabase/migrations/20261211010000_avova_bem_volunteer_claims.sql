@@ -298,7 +298,8 @@ begin
    where id=v_payment.assignment_id for update;
   select * into v_request from public.avova_bem_requests
    where id=v_payment.request_id for update;
-  if not found or v_assignment.status <> 'active' or v_request.status <> 'claimed'
+  if v_assignment.id is null or v_request.id is null
+     or v_assignment.status <> 'active' or v_request.status <> 'claimed'
      or v_assignment.volunteer_id <> v_payment.volunteer_id
      or v_assignment.request_id <> v_payment.request_id
      or v_payment.paid_amount <> v_request.amount then
@@ -366,6 +367,59 @@ end;
 $$;
 revoke all on function public.admin_release_avova_bem_assignment(uuid,text) from public, anon;
 grant execute on function public.admin_release_avova_bem_assignment(uuid,text) to authenticated;
+
+-- Consulta limitada às atribuições ativas do próprio voluntário.
+create or replace function public.get_my_active_avova_bem_assignments()
+returns table (
+  assignment_id uuid, request_id uuid, utility_type text, amount numeric,
+  due_date date, city text, assigned_at timestamptz
+)
+language plpgsql security definer
+set search_path = ''
+as $
+begin
+  if auth.uid() is null then raise exception 'Entre na sua conta AVOVA.'; end if;
+  if not exists (select 1 from public.avova_bem_volunteers v
+                 where v.user_id=auth.uid() and v.status='approved') then
+    raise exception 'Seu cadastro de voluntário não está aprovado.';
+  end if;
+  return query
+    select a.id,r.id,r.utility_type,r.amount,r.due_date,r.city,a.assigned_at
+    from public.avova_bem_assignments a
+    join public.avova_bem_requests r on r.id=a.request_id
+    where a.volunteer_id=auth.uid() and a.status='active' and r.status='claimed'
+    order by a.assigned_at desc;
+end;
+$;
+revoke all on function public.get_my_active_avova_bem_assignments() from public, anon;
+grant execute on function public.get_my_active_avova_bem_assignments() to authenticated;
+
+-- O caminho privado só é devolvido ao voluntário aprovado que mantém a atribuição ativa.
+create or replace function public.get_my_avova_bem_document_path(p_request_id uuid)
+returns text
+language plpgsql security definer
+set search_path = ''
+as $
+declare v_path text;
+begin
+  if auth.uid() is null then raise exception 'Entre na sua conta AVOVA.'; end if;
+  if not exists (select 1 from public.avova_bem_volunteers v
+                 where v.user_id=auth.uid() and v.status='approved') then
+    raise exception 'Seu cadastro de voluntário não está aprovado.';
+  end if;
+  select r.document_path into v_path
+  from public.avova_bem_requests r
+  join public.avova_bem_assignments a on a.request_id=r.id
+  where r.id=p_request_id and r.status='claimed'
+    and a.volunteer_id=auth.uid() and a.status='active'
+    and split_part(r.document_path,'/',1)=r.requester_id::text
+    and split_part(r.document_path,'/',2)=r.id::text;
+  if v_path is null then raise exception 'Documento indisponível para esta atribuição.'; end if;
+  return v_path;
+end;
+$;
+revoke all on function public.get_my_avova_bem_document_path(uuid) from public, anon;
+grant execute on function public.get_my_avova_bem_document_path(uuid) to authenticated;
 
 -- Storage continua privado. A política exige voluntário aprovado, atribuição ativa,
 -- solicitação reivindicada e correspondência exata entre caminho e documento.
