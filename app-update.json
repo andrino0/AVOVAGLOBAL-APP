@@ -1,6 +1,6 @@
 {
-  "version": "1.1.8",
-  "title": "Novos módulos de participação",
-  "message": "O AVOVA GLOBAL ganhou áreas iniciais para AVOVA Educa, AVOVA Planeta, AVOVA Digital e AVOVA Protege. Atualize para conhecer e registrar seu interesse em participar.",
+  "version": "1.1.9",
+  "title": "Melhorias de visualização no Android",
+  "message": "O AVOVA GLOBAL foi ajustado para respeitar a área da câmera, a barra superior e a navegação inferior em celulares Android. Atualize para ter mais espaço e visualizar melhor o cabeçalho e o menu.",
   "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk"
 }
