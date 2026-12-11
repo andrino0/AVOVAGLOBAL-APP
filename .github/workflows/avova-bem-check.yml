@@ -1,0 +1,37 @@
+name: AVOVA Bem - validação estática
+
+on:
+  pull_request:
+    branches:
+      - feature/avova-bem-pagamento-solidario
+  push:
+    branches:
+      - fix/avova-bem-secure-flow
+
+jobs:
+  static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Verificar sintaxe JavaScript
+        run: node --check bem.js
+      - name: Verificar diferenças e espaços
+        run: git diff --check ${{ github.event.pull_request.base.sha || github.event.before }} ${{ github.sha }}
+      - name: Verificar delimitadores da migration
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          sql = Path("supabase/migrations/20261211010000_avova_bem_volunteer_claims.sql").read_text()
+          for tag in ("$$", "$secure$", "$request$", "$admin$", "$function$"):
+              count = sql.count(tag)
+              if count % 2:
+                  raise SystemExit(f"Delimitador SQL sem par: {tag} ({count})")
+          if "as $\n" in sql or "\n$;" in sql:
+              raise SystemExit("Delimitador SQL incompleto detectado")
+          print("Delimitadores SQL balanceados.")
+          PY
