@@ -141,14 +141,22 @@
   }
 
   async function openAssignedDocument(requestId) {
-    const { data: path, error: pathError } = await supabaseClient.rpc(
-      "get_my_avova_bem_document_path", { p_request_id: requestId }
-    );
-    if (pathError || !path) throw new Error(pathError?.message || "Documento indisponível para esta atribuição.");
-    const { data, error } = await supabaseClient.storage.from(bucket).createSignedUrl(path, 300);
-    if (error || !data?.signedUrl) throw new Error("Não foi possível gerar o acesso temporário ao documento. Tente novamente.");
-    window.open(data.signedUrl, "_blank", "noopener");
-    showVolunteerMessage("Documento liberado em link privado por 5 minutos. Faça o pagamento diretamente à concessionária.", "success");
+    // Abre a janela durante o clique do usuário para evitar bloqueio do navegador móvel.
+    const popup = window.open("about:blank", "_blank");
+    try {
+      const { data: path, error: pathError } = await supabaseClient.rpc(
+        "get_my_avova_bem_document_path", { p_request_id: requestId }
+      );
+      if (pathError || !path) throw new Error(pathError?.message || "Documento indisponível para esta atribuição.");
+      const { data, error } = await supabaseClient.storage.from(bucket).createSignedUrl(path, 300);
+      if (error || !data?.signedUrl) throw new Error("Não foi possível gerar o acesso temporário ao documento. Tente novamente.");
+      if (popup) popup.location.href = data.signedUrl;
+      else throw new Error("O navegador bloqueou a nova janela. Permita pop-ups para abrir o documento.");
+      showVolunteerMessage("Documento liberado em link privado por 5 minutos. Faça o pagamento diretamente à concessionária.", "success");
+    } catch (error) {
+      if (popup) popup.close();
+      throw error;
+    }
   }
 
   async function loadOpportunities() {
