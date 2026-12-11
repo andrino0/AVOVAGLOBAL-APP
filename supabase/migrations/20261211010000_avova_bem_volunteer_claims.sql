@@ -380,7 +380,7 @@ returns table (
 )
 language plpgsql security definer
 set search_path = ''
-as $
+as $function$
 begin
   if auth.uid() is null then raise exception 'Entre na sua conta AVOVA.'; end if;
   if not exists (select 1 from public.avova_bem_volunteers v
@@ -396,7 +396,7 @@ begin
     where a.volunteer_id=auth.uid() and a.status='active' and r.status='claimed'
     order by a.assigned_at desc;
 end;
-$;
+$function$;
 revoke all on function public.get_my_active_avova_bem_assignments() from public, anon;
 grant execute on function public.get_my_active_avova_bem_assignments() to authenticated;
 
@@ -405,7 +405,7 @@ create or replace function public.get_my_avova_bem_document_path(p_request_id uu
 returns text
 language plpgsql security definer
 set search_path = ''
-as $
+as $function$
 declare v_path text;
 begin
   if auth.uid() is null then raise exception 'Entre na sua conta AVOVA.'; end if;
@@ -423,7 +423,7 @@ begin
   if v_path is null then raise exception 'Documento indisponível para esta atribuição.'; end if;
   return v_path;
 end;
-$;
+$function$;
 revoke all on function public.get_my_avova_bem_document_path(uuid) from public, anon;
 grant execute on function public.get_my_avova_bem_document_path(uuid) to authenticated;
 
@@ -480,7 +480,7 @@ returns table (
 )
 language plpgsql security definer
 set search_path = ''
-as $
+as $function$
 begin
   if auth.uid() is null or (auth.jwt()->'app_metadata'->>'avova_role') is distinct from 'admin' then
     raise exception 'Ação restrita à administração.';
@@ -491,7 +491,7 @@ begin
     where r.status='pending_review'
     order by r.created_at asc;
 end;
-$;
+$function$;
 revoke all on function public.admin_list_avova_bem_pending_requests() from public, anon;
 grant execute on function public.admin_list_avova_bem_pending_requests() to authenticated;
 
@@ -502,7 +502,7 @@ returns table (
 )
 language plpgsql security definer
 set search_path = ''
-as $
+as $function$
 begin
   if auth.uid() is null or (auth.jwt()->'app_metadata'->>'avova_role') is distinct from 'admin' then
     raise exception 'Ação restrita à administração.';
@@ -513,7 +513,7 @@ begin
     where p.status='pending_confirmation'
     order by p.reported_at asc;
 end;
-$;
+$function$;
 revoke all on function public.admin_list_avova_bem_pending_payments() from public, anon;
 grant execute on function public.admin_list_avova_bem_pending_payments() to authenticated;
 
@@ -522,7 +522,7 @@ create or replace function public.admin_reject_avova_bem_request(
 ) returns void
 language plpgsql security definer
 set search_path = ''
-as $
+as $function$
 declare v_request public.avova_bem_requests%rowtype;
 begin
   if auth.uid() is null or (auth.jwt()->'app_metadata'->>'avova_role') is distinct from 'admin' then
@@ -540,7 +540,7 @@ begin
   insert into public.avova_bem_audit_events(actor_id,event_type,request_id,details)
   values (auth.uid(),'request_rejected',p_request_id,jsonb_build_object('reason',left(p_reason,500)));
 end;
-$;
+$function$;
 revoke all on function public.admin_reject_avova_bem_request(uuid,text) from public, anon;
 grant execute on function public.admin_reject_avova_bem_request(uuid,text) to authenticated;
 
