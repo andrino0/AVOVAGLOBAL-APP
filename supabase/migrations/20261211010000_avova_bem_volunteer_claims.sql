@@ -42,7 +42,7 @@ begin
         status = 'available'
         or exists (
           select 1 from public.avova_bem_claims c
-          where c.request_id = request_id and c.helper_id = (select auth.uid())
+          where c.request_id = avova_bem_opportunities.request_id and c.helper_id = (select auth.uid())
         )
       );
   end if;
@@ -76,7 +76,7 @@ begin
         helper_id = (select auth.uid())
         and exists (
           select 1 from public.avova_bem_opportunities o
-          where o.request_id = request_id and o.status = 'available'
+          where o.request_id = avova_bem_claims.request_id and o.status = 'available'
         )
       );
   end if;
