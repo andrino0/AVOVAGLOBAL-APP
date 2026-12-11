@@ -248,6 +248,10 @@ declare v_assignment public.avova_bem_assignments%rowtype;
         v_payment uuid;
 begin
   if auth.uid() is null then raise exception 'Entre na sua conta AVOVA.'; end if;
+  if not exists (select 1 from public.avova_bem_volunteers v
+                 where v.user_id=auth.uid() and v.status='approved') then
+    raise exception 'Seu cadastro de voluntário não está aprovado.';
+  end if;
   select * into v_assignment from public.avova_bem_assignments
    where request_id=p_request_id and volunteer_id=auth.uid() and status='active'
    for update;
@@ -372,7 +376,7 @@ grant execute on function public.admin_release_avova_bem_assignment(uuid,text) t
 create or replace function public.get_my_active_avova_bem_assignments()
 returns table (
   assignment_id uuid, request_id uuid, utility_type text, amount numeric,
-  due_date date, city text, assigned_at timestamptz
+  due_date date, city text, assigned_at timestamptz, pending_payment boolean
 )
 language plpgsql security definer
 set search_path = ''
@@ -384,7 +388,9 @@ begin
     raise exception 'Seu cadastro de voluntário não está aprovado.';
   end if;
   return query
-    select a.id,r.id,r.utility_type,r.amount,r.due_date,r.city,a.assigned_at
+    select a.id,r.id,r.utility_type,r.amount,r.due_date,r.city,a.assigned_at,
+      exists (select 1 from public.avova_bem_payments p
+              where p.assignment_id=a.id and p.status='pending_confirmation')
     from public.avova_bem_assignments a
     join public.avova_bem_requests r on r.id=a.request_id
     where a.volunteer_id=auth.uid() and a.status='active' and r.status='claimed'
@@ -441,6 +447,29 @@ create policy "AVOVA Bem: voluntário aprovado consulta documento da atribuiçã
         and split_part(storage.objects.name,'/',1)=r.requester_id::text
         and split_part(storage.objects.name,'/',2)=r.id::text
     )
+  );
+
+-- Impede que o solicitante remova/substitua o arquivo depois que ele foi enviado
+-- para análise; arquivos órfãos (upload sem solicitação) continuam removíveis.
+drop policy if exists "AVOVA Bem: usuário exclui documento próprio" on storage.objects;
+create policy "AVOVA Bem: usuário exclui somente arquivo ainda não enviado"
+  on storage.objects for delete to authenticated
+  using (
+    bucket_id='avova-bem-private'
+    and (storage.foldername(name))[1]=(select auth.uid()::text)
+    and not exists (
+      select 1 from public.avova_bem_requests r
+      where r.document_path=storage.objects.name
+        and r.status not in ('cancelled','rejected')
+    )
+  );
+
+-- A equipe administrativa pode abrir o arquivo para análise, sem tornar o bucket público.
+create policy "AVOVA Bem: administração consulta documentos para análise"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id='avova-bem-private'
+    and (select auth.jwt())->'app_metadata'->>'avova_role'='admin'
   );
 
 comment on table public.avova_bem_volunteers is 'Aprovação administrativa de voluntários AVOVA Bem.';
