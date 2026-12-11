@@ -335,3 +335,82 @@ body.app-authenticated .hero{display:none!important}
     right:16px!important;
   }
 }
+
+
+/* AVOVA GLOBAL 1.3.2 — cabeçalho mobile centralizado e logo totalmente visível. */
+@media(max-width:800px){
+  .topbar{
+    box-sizing:border-box!important;
+    width:100%!important;
+    min-height:0!important;
+    height:auto!important;
+    padding: max(24px, env(safe-area-inset-top, 0px)) 12px 14px!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    gap:12px!important;
+    overflow:visible!important;
+  }
+  .brand{
+    position:relative!important;
+    display:flex!important;
+    box-sizing:border-box!important;
+    width:100%!important;
+    min-height:88px!important;
+    height:auto!important;
+    margin:0!important;
+    padding:0 52px!important;
+    align-items:center!important;
+    justify-content:center!important;
+    overflow:visible!important;
+  }
+  .brand img{
+    display:block!important;
+    width:min(172px,58vw)!important;
+    max-width:100%!important;
+    height:auto!important;
+    max-height:none!important;
+    object-fit:contain!important;
+    object-position:center!important;
+    flex:0 1 auto!important;
+  }
+  .update-bell{
+    position:absolute!important;
+    top: max(12px, env(safe-area-inset-top, 0px))!important;
+    right:12px!important;
+    z-index:30!important;
+  }
+  #mainNav{
+    position:relative!important;
+    inset:auto!important;
+    box-sizing:border-box!important;
+    display:flex!important;
+    width:100%!important;
+    max-width:100%!important;
+    margin:0 auto!important;
+    padding:8px 6px!important;
+    flex-direction:row!important;
+    flex-wrap:wrap!important;
+    align-items:stretch!important;
+    justify-content:center!important;
+    gap:7px!important;
+    overflow:visible!important;
+    white-space:normal!important;
+  }
+  #mainNav a{
+    box-sizing:border-box!important;
+    display:flex!important;
+    flex:0 1 calc(50% - 7px)!important;
+    width:auto!important;
+    max-width:calc(50% - 4px)!important;
+    min-width:0!important;
+    min-height:40px!important;
+    align-items:center!important;
+    justify-content:center!important;
+    padding:9px 7px!important;
+    white-space:normal!important;
+    text-align:center!important;
+    overflow-wrap:anywhere!important;
+  }
+}
