@@ -29,7 +29,7 @@ alter table public.avova_bem_claims enable row level security;
 revoke all on table public.avova_bem_claims from anon, public;
 grant select, insert on table public.avova_bem_claims to authenticated;
 
-do $
+do $$
 begin
   if not exists (
     select 1 from pg_policies
@@ -46,7 +46,7 @@ begin
         )
       );
   end if;
-end $;
+end $$;
 
 do $$
 begin
@@ -80,7 +80,7 @@ begin
         )
       );
   end if;
-end $;
+end $$;
 
 create table if not exists public.avova_bem_claim_documents (
   request_id uuid not null references public.avova_bem_requests(id) on delete cascade,
@@ -146,7 +146,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   v_document_path text;
 begin
