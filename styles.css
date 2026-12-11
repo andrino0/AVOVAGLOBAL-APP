@@ -38,6 +38,10 @@
 .bem-request-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(160,190,220,.18)}
 .bem-request-item p{margin:3px 0;color:var(--muted,#c5d3e5)}
 .bem-request-item button{border:1px solid rgba(255,255,255,.35);border-radius:8px;background:transparent;color:var(--white);padding:8px 12px}
+.bem-volunteer-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.bem-request-item button:disabled{opacity:.65;cursor:not-allowed;border-color:#83e0b2;color:#83e0b2}
+.bem-opportunities h4{margin:18px 0 6px;color:var(--white)}
+@media(max-width:600px){.bem-volunteer-actions{width:100%;justify-content:flex-start}.bem-volunteer-actions button{width:100%}}
 @media(max-width:600px){.bem-form-row{grid-template-columns:1fr}.bem-request-content{padding:0 15px 18px}.bem-request-item{align-items:flex-start;flex-direction:column}}
 
 /* Identificação da versão e central de atualizações */
