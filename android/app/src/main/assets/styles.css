@@ -644,4 +644,67 @@ body.app-authenticated .hero{display:none!important}
   .floating-menu-panel{min-width:min(210px,calc(100vw - 24px))!important}
 }
 
-/* Build trigger: menu web parity release 1.3.9 */
+
+/* AVOVA GLOBAL 1.3.10 — menu móvel alinhado ao site e aviso compacto. */
+#floating-menu{
+ position:fixed!important;right:18px!important;bottom:20px!important;
+ left:auto!important;top:auto!important;z-index:2147483000!important;
+ display:none!important;flex-direction:column!important;align-items:flex-end!important;
+ gap:9px!important;margin:0!important;padding:0!important;
+}
+#floating-menu:not(.visible){display:none!important}
+#floating-menu.visible{display:flex!important}
+#floating-menu #floating-menu-toggle{
+ box-sizing:border-box!important;position:relative!important;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ width:auto!important;min-width:0!important;max-width:none!important;
+ height:auto!important;min-height:44px!important;max-height:none!important;
+ flex:0 0 auto!important;aspect-ratio:auto!important;
+ margin:0!important;padding:10px 17px!important;gap:9px!important;
+ border:1px solid #42C5F5!important;border-radius:5px!important;
+ background:linear-gradient(180deg,#0D3A66,#082A4D)!important;
+ color:#EAF4FF!important;font-size:12px!important;font-weight:800!important;
+ line-height:normal!important;letter-spacing:.05em!important;
+ box-shadow:0 5px 18px #0008,inset 0 1px 0 #ffffff20!important;
+ appearance:none!important;-webkit-appearance:none!important;touch-action:manipulation!important;
+}
+#floating-menu #floating-menu-toggle::before{
+ content:"☰"!important;display:inline-block!important;
+ margin:0!important;padding:0!important;font-size:17px!important;line-height:1!important;
+}
+#floating-menu #floating-menu-panel{
+ position:relative!important;display:none!important;flex-direction:column!important;
+ width:auto!important;min-width:190px!important;max-width:min(230px,calc(100vw - 24px))!important;
+ max-height:min(70vh,520px)!important;overflow-x:hidden!important;overflow-y:auto!important;
+ padding:9px!important;gap:6px!important;background:#031326!important;
+ border:1px solid #2878A9!important;border-radius:5px!important;box-shadow:0 8px 25px #0009!important;
+}
+#floating-menu.open #floating-menu-panel{display:flex!important}
+#floating-menu #floating-menu-panel a{
+ display:flex!important;align-items:center!important;width:100%!important;min-width:0!important;
+ min-height:38px!important;padding:8px 12px!important;border:1px solid #1B5A88!important;
+ border-radius:3px!important;background:linear-gradient(180deg,#0D3A66,#082A4D)!important;
+ color:#EAF4FF!important;font-size:12px!important;font-weight:700!important;
+ text-decoration:none!important;white-space:normal!important;overflow-wrap:anywhere!important;
+}
+#floating-menu #floating-menu-panel a:hover{
+ background:linear-gradient(180deg,#168FD0,#0B5F91)!important;border-color:#42C5F5!important;
+}
+@media(max-width:800px){
+ #mainNav{display:none!important}
+ #floating-menu{right:12px!important;bottom:14px!important}
+ #floating-menu #floating-menu-panel{min-width:min(210px,calc(100vw - 24px))!important;max-height:min(70vh,520px)!important}
+ #updateNotice:not([hidden]){
+  position:fixed!important;top:max(68px,calc(env(safe-area-inset-top,0px) + 58px))!important;
+  right:12px!important;left:auto!important;bottom:auto!important;
+  width:min(310px,calc(100vw - 24px))!important;max-width:310px!important;
+  max-height:min(42vh,320px)!important;overflow-x:hidden!important;overflow-y:auto!important;
+  padding:12px!important;gap:8px!important;align-items:flex-start!important;
+  box-sizing:border-box!important;z-index:2147483001!important;
+ }
+ #updateNotice>div{min-width:0!important;flex:1 1 auto!important}
+ #updateNotice strong{display:block!important;font-size:14px!important;line-height:1.3!important;overflow-wrap:anywhere!important}
+ #updateNotice p{margin:6px 0 10px!important;font-size:13px!important;line-height:1.4!important;overflow-wrap:anywhere!important}
+ #updateNotice .primary-btn{display:inline-block!important;max-width:100%!important;margin:0!important;padding:9px 13px!important;font-size:13px!important;white-space:normal!important}
+ #updateNotice>button{flex:0 0 auto!important;align-self:flex-start!important;min-width:30px!important;min-height:30px!important}
+}
