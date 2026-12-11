@@ -1,6 +1,6 @@
 {
-  "version": "1.2.3",
-  "title": "Correções de tela e menu do AVOVA GLOBAL",
-  "message": "Ajustes para câmera frontal, sininho e menu flutuante em celulares Android.",
+  "version": "1.2.4",
+  "title": "Correção do download da atualização",
+  "message": "O botão agora fecha o aviso e encaminha a instalação pelo navegador do Android.",
   "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk"
 }
