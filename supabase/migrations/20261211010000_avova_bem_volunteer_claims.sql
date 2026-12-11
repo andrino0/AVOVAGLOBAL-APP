@@ -4,7 +4,8 @@
 -- Todas as operações que mudam estado são transacionais e chamadas por RPC autenticada.
 
 create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
+create schema if not exists avova_bem_private;
+revoke all on schema avova_bem_private from public, anon, authenticated;
 
 create table public.avova_bem_volunteers (
   user_id uuid primary key references auth.users(id) on delete cascade,
@@ -459,8 +460,8 @@ grant execute on function public.get_my_avova_bem_document_path(uuid) to authent
 
 -- Helper privado: consulta dados protegidos sem depender das políticas RLS da tabela
 -- do solicitante. O schema private não é exposto pela Data API.
-grant usage on schema private to authenticated;
-create or replace function private.can_read_avova_bem_document(p_object_name text)
+grant usage on schema avova_bem_private to authenticated;
+create or replace function avova_bem_private.can_read_document(p_object_name text)
 returns boolean
 language sql
 stable
@@ -481,8 +482,8 @@ as $secure$
       and split_part(p_object_name,'/',2)=r.id::text
   );
 $secure$;
-revoke all on function private.can_read_avova_bem_document(text) from public, anon;
-grant execute on function private.can_read_avova_bem_document(text) to authenticated;
+revoke all on function avova_bem_private.can_read_document(text) from public, anon;
+grant execute on function avova_bem_private.can_read_document(text) to authenticated;
 
 -- Storage continua privado. A política exige voluntário aprovado, atribuição ativa,
 -- solicitação reivindicada e correspondência exata entre caminho e documento.
@@ -491,7 +492,7 @@ create policy "AVOVA Bem: voluntário aprovado consulta documento da atribuiçã
   on storage.objects for select to authenticated
   using (
     bucket_id = 'avova-bem-private'
-    and private.can_read_avova_bem_document(storage.objects.name)
+    and avova_bem_private.can_read_document(storage.objects.name)
   );
 
 -- Impede que o solicitante remova/substitua o arquivo depois que ele foi enviado
