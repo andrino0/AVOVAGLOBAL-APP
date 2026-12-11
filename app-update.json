@@ -1,6 +1,6 @@
 {
-  "version": "1.3.5",
-  "title": "Nova atualização disponível — AVOVA GLOBAL 1.3.5",
-  "message": "A versão 1.3.5 corrige o menu flutuante: ele aparece somente quando o cabeçalho sai da tela e o botão fica perfeitamente redondo.",
+  "version": "1.3.6",
+  "title": "Nova atualização disponível — AVOVA GLOBAL 1.3.6",
+  "message": "A versão 1.3.6 corrige o painel do sino para exibir o aviso completo abaixo da barra de status do celular.",
   "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk"
 }
