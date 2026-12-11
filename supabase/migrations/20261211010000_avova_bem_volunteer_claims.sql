@@ -129,6 +129,30 @@ create policy "AVOVA Bem: somente administração consulta auditoria"
   on public.avova_bem_audit_events for select to authenticated
   using ((select auth.jwt())->'app_metadata'->>'avova_role' = 'admin');
 
+-- O próprio usuário pode pedir entrada na lista de voluntários; não ganha acesso até aprovação.
+create or replace function public.request_avova_bem_volunteer_access()
+returns text
+language plpgsql security definer
+set search_path = ''
+as $request$
+declare v_status text;
+begin
+  if auth.uid() is null then raise exception 'Entre na sua conta AVOVA.'; end if;
+  insert into public.avova_bem_volunteers(user_id,status,updated_at)
+  values (auth.uid(),'pending',now())
+  on conflict (user_id) do update
+    set status=case when public.avova_bem_volunteers.status='approved'
+                    then 'approved' else 'pending' end,
+        updated_at=now()
+  returning status into v_status;
+  insert into public.avova_bem_audit_events(actor_id,event_type)
+  values (auth.uid(),'volunteer_access_requested');
+  return v_status;
+end;
+$request$;
+revoke all on function public.request_avova_bem_volunteer_access() from public, anon;
+grant execute on function public.request_avova_bem_volunteer_access() to authenticated;
+
 -- Cadastro/aprovação de voluntário. Somente admin altera o estado.
 create or replace function public.admin_set_avova_bem_volunteer(
   p_user_id uuid, p_approved boolean, p_notes text default null
@@ -488,6 +512,26 @@ create policy "AVOVA Bem: administração consulta documentos para análise"
   );
 
 -- Filas administrativas: expõem somente o necessário para revisão interna.
+create or replace function public.admin_list_avova_bem_pending_volunteers()
+returns table (volunteer_id uuid, volunteer_email text, requested_at timestamptz)
+language plpgsql security definer
+set search_path = ''
+as $admin$
+begin
+  if auth.uid() is null or (auth.jwt()->'app_metadata'->>'avova_role') is distinct from 'admin' then
+    raise exception 'Ação restrita à administração.';
+  end if;
+  return query
+    select v.user_id,u.email,v.created_at
+    from public.avova_bem_volunteers v
+    join auth.users u on u.id=v.user_id
+    where v.status='pending'
+    order by v.created_at asc;
+end;
+$admin$;
+revoke all on function public.admin_list_avova_bem_pending_volunteers() from public, anon;
+grant execute on function public.admin_list_avova_bem_pending_volunteers() to authenticated;
+
 create or replace function public.admin_list_avova_bem_pending_requests()
 returns table (
   request_id uuid, utility_type text, amount numeric, due_date date,
