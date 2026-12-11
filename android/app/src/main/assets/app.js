@@ -192,6 +192,13 @@ if(updateBell&&updateNotice){
     updateBell.setAttribute("aria-expanded","false");
   });
   checkAvovaUpdate();
+  // O aviso do sino acompanha a regra do menu: ao sair do topo, fecha automaticamente.
+  window.addEventListener("scroll",()=>{
+    if(window.scrollY>8 && !updateNotice.hidden){
+      updateNotice.hidden=true;
+      updateBell.setAttribute("aria-expanded","false");
+    }
+  },{passive:true});
 }
 
 // Build trigger for AVOVA GLOBAL 1.3.8 — navegação única e painel do sino protegido.
