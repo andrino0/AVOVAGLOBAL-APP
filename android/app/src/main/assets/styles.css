@@ -467,3 +467,37 @@ body.app-authenticated .hero{display:none!important}
   font-size:0!important;line-height:1!important;
 }
 .floating-menu-toggle:before{font-size:23px!important;line-height:1!important;margin:0!important;}
+
+
+/* AVOVA GLOBAL 1.3.6 — painel do sino abaixo da barra de status, sem cortar o título. */
+@media(max-width:800px){
+  .update-notice{
+    position:fixed!important;
+    top:max(68px,calc(env(safe-area-inset-top,0px) + 58px))!important;
+    right:10px!important;
+    left:10px!important;
+    width:auto!important;
+    max-width:520px!important;
+    margin-left:auto!important;
+    margin-right:auto!important;
+    max-height:calc(100dvh - 170px)!important;
+    max-height:calc(100vh - 170px)!important;
+    overflow-y:auto!important;
+    overflow-x:hidden!important;
+    box-sizing:border-box!important;
+    z-index:2147483001!important;
+    padding:16px 16px 18px!important;
+    gap:12px!important;
+    align-items:flex-start!important;
+    overscroll-behavior:contain!important;
+  }
+  .update-notice>div{min-width:0!important;flex:1 1 auto!important}
+  .update-notice strong{
+    display:block!important;
+    overflow-wrap:anywhere!important;
+    line-height:1.35!important;
+    padding-right:4px!important;
+  }
+  .update-notice p{line-height:1.45!important;overflow-wrap:anywhere!important}
+  .update-notice>button{flex:0 0 auto!important;align-self:flex-start!important}
+}
