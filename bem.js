@@ -212,7 +212,10 @@
       payButton.type = "button";
       payButton.dataset.reportBemPayment = item.request_id;
       payButton.dataset.amount = String(item.amount);
-      payButton.textContent = "Registrar pagamento realizado";
+      payButton.disabled = Boolean(item.pending_payment);
+      payButton.textContent = item.pending_payment
+        ? "Pagamento aguardando confirmação"
+        : "Registrar pagamento realizado";
       actions.append(docButton, payButton);
       card.append(info, actions);
       opportunitiesList.appendChild(card);
