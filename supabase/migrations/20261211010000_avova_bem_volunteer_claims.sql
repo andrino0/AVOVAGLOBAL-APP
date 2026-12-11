@@ -138,10 +138,10 @@ as $request$
 declare v_status text;
 begin
   if auth.uid() is null then raise exception 'Entre na sua conta AVOVA.'; end if;
-  insert into public.avova_bem_volunteers(user_id,status,updated_at)
+  insert into public.avova_bem_volunteers as existing(user_id,status,updated_at)
   values (auth.uid(),'pending',now())
   on conflict (user_id) do update
-    set status=case when public.avova_bem_volunteers.status='approved'
+    set status=case when existing.status='approved'
                     then 'approved' else 'pending' end,
         updated_at=now()
   returning status into v_status;
@@ -337,6 +337,9 @@ begin
     set status=case when p_confirm then 'confirmed' else 'rejected' end,
         reviewed_at=now(),reviewed_by=auth.uid(),review_note=left(p_review_note,1000)
     where id=p_payment_id;
+  if not p_confirm and nullif(trim(p_review_note),'') is null then
+    raise exception 'Informe o motivo para não confirmar o pagamento.';
+  end if;
   if p_confirm then
     update public.avova_bem_assignments set status='completed',ended_at=now(),
       ended_by=auth.uid(),end_reason='payment_confirmed' where id=v_assignment.id and status='active';
