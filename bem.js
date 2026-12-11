@@ -252,10 +252,8 @@
           if (error) throw error;
           const assignment = Array.isArray(data) ? data[0] : data;
           if (!assignment?.assignment_id) throw new Error("A reserva não retornou uma atribuição válida.");
-          showVolunteerMessage("Conta atribuída a você com segurança. Abra o documento na área 'Contas que estou ajudando'.", "success");
+          showVolunteerMessage("Conta atribuída a você com segurança. Use o botão 'Ver documento' na área 'Contas que estou ajudando'.", "success");
           await refreshVolunteerArea();
-          try { await openAssignedDocument(claimButton.dataset.claimRequest); }
-          catch (_) { showVolunteerMessage("A conta ficou atribuída a você. Use 'Ver documento' para tentar abrir o arquivo novamente.", "info"); }
         } else if (docButton) {
           await openAssignedDocument(docButton.dataset.openBemDocument);
         } else if (payButton) {
