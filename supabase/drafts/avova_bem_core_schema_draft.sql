@@ -120,8 +120,6 @@ create index avova_bem_volunteers_status_idx
   on public.avova_bem_volunteers (status);
 create unique index avova_bem_one_active_assignment_per_request_idx
   on public.avova_bem_assignments (request_id) where status = 'active';
-create unique index avova_bem_one_active_assignment_per_volunteer_idx
-  on public.avova_bem_assignments (volunteer_id) where status = 'active';
 create index avova_bem_assignments_volunteer_idx
   on public.avova_bem_assignments (volunteer_id, claimed_at desc);
 create index avova_bem_payments_status_idx
