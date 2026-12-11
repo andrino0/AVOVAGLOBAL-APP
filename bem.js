@@ -126,20 +126,146 @@
     if (error) showBemMessage("Não foi possível cancelar. Tente novamente.", "error");
     else { showBemMessage("Solicitação cancelada.", "success"); await loadRequests(); }
   });
-  // O fluxo de voluntariado permanece desativado nesta etapa.
-  // A implementação anterior fazia INSERT direto em avova_bem_claims
-  // e podia deixar uma solicitação presa se a liberação do documento falhasse.
-  // Será reativado somente após a migração segura com RPCs transacionais.
+  // Voluntariado: todas as mudanças de estado são feitas por RPC transacional no banco.
   const opportunitiesList = document.getElementById("bemAvailableList");
   const volunteerMessage = document.getElementById("bemVolunteerMessage");
-  if (opportunitiesList) {
-    opportunitiesList.textContent =
-      "A área de oportunidades está passando por uma atualização de segurança. " +
-      "As contas continuarão privadas durante essa etapa.";
+
+  function showVolunteerMessage(text, type = "info") {
+    if (!volunteerMessage) return;
+    volunteerMessage.textContent = text;
+    volunteerMessage.className = "auth-message " + type;
   }
-  if (volunteerMessage) {
-    volunteerMessage.textContent = "";
-    volunteerMessage.className = "auth-message";
+
+  function money(value) {
+    return Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  }
+
+  async function openAssignedDocument(requestId) {
+    const { data: path, error: pathError } = await supabaseClient.rpc(
+      "get_my_avova_bem_document_path", { p_request_id: requestId }
+    );
+    if (pathError || !path) throw new Error(pathError?.message || "Documento indisponível para esta atribuição.");
+    const { data, error } = await supabaseClient.storage.from(bucket).createSignedUrl(path, 300);
+    if (error || !data?.signedUrl) throw new Error("Não foi possível gerar o acesso temporário ao documento. Tente novamente.");
+    window.open(data.signedUrl, "_blank", "noopener");
+    showVolunteerMessage("Documento liberado em link privado por 5 minutos. Faça o pagamento diretamente à concessionária.", "success");
+  }
+
+  async function loadOpportunities() {
+    if (!opportunitiesList) return;
+    const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+    if (authError || !authData?.user) {
+      opportunitiesList.textContent = "Entre na sua conta para consultar oportunidades.";
+      return;
+    }
+    const { data, error } = await supabaseClient.from("avova_bem_opportunities")
+      .select("request_id,utility_type,amount,due_date,city,status")
+      .eq("status", "available")
+      .order("created_at", { ascending: true });
+    if (error) {
+      opportunitiesList.textContent = "As oportunidades aparecem somente para voluntários aprovados. Se seu cadastro já foi aprovado, atualize a sessão e tente novamente.";
+      return;
+    }
+    if (!data?.length) {
+      opportunitiesList.textContent = "Não há contas aprovadas disponíveis neste momento.";
+      return;
+    }
+    opportunitiesList.innerHTML = data.map(item => {
+      const kind = item.utility_type === "agua" ? "Água" : "Energia elétrica";
+      const date = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+      return '<div class="bem-request-item"><div><strong>' + kind + ' · ' + money(item.amount) +
+        '</strong><p>' + escapeText(item.city) + ' · Vencimento: ' + date +
+        '</p></div><button type="button" data-claim-request="' + escapeText(item.request_id) +
+        '">Quero ajudar a pagar</button></div>';
+    }).join("");
+  }
+
+  async function loadMyAssignments() {
+    if (!opportunitiesList) return;
+    const { data, error } = await supabaseClient.rpc("get_my_active_avova_bem_assignments");
+    if (error) {
+      // Um usuário comum não aprovado não deve receber oportunidades nem atribuições.
+      return;
+    }
+    if (!data?.length) return;
+    const heading = document.createElement("h4");
+    heading.textContent = "Contas que estou ajudando";
+    opportunitiesList.appendChild(heading);
+    data.forEach(item => {
+      const kind = item.utility_type === "agua" ? "Água" : "Energia elétrica";
+      const date = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+      const card = document.createElement("div");
+      card.className = "bem-request-item";
+      const info = document.createElement("div");
+      const strong = document.createElement("strong");
+      strong.textContent = kind + " · " + money(item.amount);
+      const detail = document.createElement("p");
+      detail.textContent = (item.city || "") + " · Vencimento: " + date;
+      info.append(strong, detail);
+      const actions = document.createElement("div");
+      actions.className = "bem-volunteer-actions";
+      const docButton = document.createElement("button");
+      docButton.type = "button";
+      docButton.dataset.openBemDocument = item.request_id;
+      docButton.textContent = "Ver documento (5 min)";
+      const payButton = document.createElement("button");
+      payButton.type = "button";
+      payButton.dataset.reportBemPayment = item.request_id;
+      payButton.dataset.amount = String(item.amount);
+      payButton.textContent = "Registrar pagamento realizado";
+      actions.append(docButton, payButton);
+      card.append(info, actions);
+      opportunitiesList.appendChild(card);
+    });
+  }
+
+  async function refreshVolunteerArea() {
+    if (!opportunitiesList) return;
+    await loadOpportunities();
+    await loadMyAssignments();
+  }
+
+  if (opportunitiesList) {
+    opportunitiesList.addEventListener("click", async event => {
+      const claimButton = event.target.closest("[data-claim-request]");
+      const docButton = event.target.closest("[data-open-bem-document]");
+      const payButton = event.target.closest("[data-report-bem-payment]");
+      const button = claimButton || docButton || payButton;
+      if (!button) return;
+      button.disabled = true;
+      try {
+        if (claimButton) {
+          const { data, error } = await supabaseClient.rpc("claim_avova_bem_request", {
+            p_request_id: claimButton.dataset.claimRequest
+          });
+          if (error) throw error;
+          const assignment = Array.isArray(data) ? data[0] : data;
+          if (!assignment?.assignment_id) throw new Error("A reserva não retornou uma atribuição válida.");
+          showVolunteerMessage("Conta atribuída a você com segurança. Abra o documento na área 'Contas que estou ajudando'.", "success");
+          await refreshVolunteerArea();
+          try { await openAssignedDocument(claimButton.dataset.claimRequest); }
+          catch (_) { showVolunteerMessage("A conta ficou atribuída a você. Use 'Ver documento' para tentar abrir o arquivo novamente.", "info"); }
+        } else if (docButton) {
+          await openAssignedDocument(docButton.dataset.openBemDocument);
+        } else if (payButton) {
+          const amount = Number(payButton.dataset.amount);
+          const reference = window.prompt("Informe uma referência do comprovante (opcional). Não informe dados bancários ou senhas:", "");
+          if (reference === null) { button.disabled = false; return; }
+          const { error } = await supabaseClient.rpc("report_avova_bem_payment", {
+            p_request_id: payButton.dataset.reportBemPayment,
+            p_paid_amount: amount,
+            p_paid_at: new Date().toISOString(),
+            p_receipt_reference: reference.trim() || null
+          });
+          if (error) throw error;
+          showVolunteerMessage("Pagamento registrado e enviado para confirmação da equipe AVOVA. A conta só será marcada como paga após essa conferência.", "success");
+          await refreshVolunteerArea();
+        }
+      } catch (error) {
+        showVolunteerMessage(String(error?.message || error), "error");
+        button.disabled = false;
+      }
+    });
   }
 
   if (typeof supabaseClient !== "undefined" && supabaseClient) {
