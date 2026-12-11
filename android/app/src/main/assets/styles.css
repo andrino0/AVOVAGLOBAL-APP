@@ -414,3 +414,22 @@ body.app-authenticated .hero{display:none!important}
     overflow-wrap:anywhere!important;
   }
 }
+
+
+/* AVOVA GLOBAL 1.3.3 — reserva espaço real abaixo da barra de status e do recorte da câmera no Android. */
+@media(max-width:800px){
+  .topbar{
+    padding-top:max(76px,calc(env(safe-area-inset-top,0px) + 56px))!important;
+  }
+  .brand{
+    min-height:100px!important;
+  }
+  .brand img{
+    width:min(172px,58vw)!important;
+    max-height:none!important;
+  }
+  .update-bell{
+    top:max(58px,calc(env(safe-area-inset-top,0px) + 42px))!important;
+    right:12px!important;
+  }
+}
