@@ -294,8 +294,7 @@ begin
   if not found or v_op.status <> 'available' then
     raise exception 'Esta conta não está mais disponível.';
   end if;
-  if not found or v_req.status <> 'available'
-     or v_req.document_path is null
+  if v_req.document_path is null
      or split_part(v_req.document_path,'/',1) <> v_req.requester_id::text
      or split_part(v_req.document_path,'/',2) <> v_req.id::text
      or array_length(string_to_array(v_req.document_path, '/'), 1) <> 3
@@ -339,7 +338,6 @@ begin
   if v_volunteer_status is distinct from 'approved' then
     raise exception 'Seu cadastro de voluntário não está aprovado.';
   end if;
-  perform pg_advisory_xact_lock(hashtextextended(p_request_id::text, 0));
   perform pg_advisory_xact_lock(hashtextextended(p_request_id::text, 0));
   select * into v_request from public.avova_bem_requests
    where id=p_request_id for update;
@@ -691,6 +689,7 @@ begin
     raise exception 'Ação restrita à administração.';
   end if;
   if nullif(trim(p_reason),'') is null then raise exception 'Informe o motivo da recusa.'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_request_id::text, 0));
   select * into v_request from public.avova_bem_requests
    where id=p_request_id for update;
   if not found or v_request.status <> 'pending_review' then
