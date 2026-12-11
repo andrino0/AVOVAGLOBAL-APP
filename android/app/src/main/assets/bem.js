@@ -149,8 +149,312 @@
     if (error) showBemMessage("Não foi possível cancelar. Tente novamente.", "error");
     else { showBemMessage("Solicitação cancelada.", "success"); await loadRequests(); }
   });
+  // Voluntariado: todas as mudanças de estado são feitas por RPC transacional no banco.
+  const opportunitiesList = document.getElementById("bemAvailableList");
+  const volunteerMessage = document.getElementById("bemVolunteerMessage");
+
+  function showVolunteerMessage(text, type = "info") {
+    if (!volunteerMessage) return;
+    volunteerMessage.textContent = text;
+    volunteerMessage.className = "auth-message " + type;
+  }
+
+  function money(value) {
+    return Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  }
+
+  async function openAssignedDocument(requestId) {
+    // Abre a janela durante o clique do usuário para evitar bloqueio do navegador móvel.
+    const popup = window.open("about:blank", "_blank");
+    try {
+      const { data: path, error: pathError } = await supabaseClient.rpc(
+        "get_my_avova_bem_document_path", { p_request_id: requestId }
+      );
+      if (pathError || !path) throw new Error(pathError?.message || "Documento indisponível para esta atribuição.");
+      const { data, error } = await supabaseClient.storage.from(bucket).createSignedUrl(path, 300);
+      if (error || !data?.signedUrl) throw new Error("Não foi possível gerar o acesso temporário ao documento. Tente novamente.");
+      if (popup) popup.location.href = data.signedUrl;
+      else throw new Error("O navegador bloqueou a nova janela. Permita pop-ups para abrir o documento.");
+      showVolunteerMessage("Documento liberado em link privado por 5 minutos. Faça o pagamento diretamente à concessionária.", "success");
+    } catch (error) {
+      if (popup) popup.close();
+      throw error;
+    }
+  }
+
+  async function loadOpportunities() {
+    if (!opportunitiesList) return;
+    const { data: authData, error: authError } = await supabaseClient.auth.getUser();
+    if (authError || !authData?.user) {
+      opportunitiesList.textContent = "Entre na sua conta para consultar oportunidades.";
+      return;
+    }
+    const { data, error } = await supabaseClient.from("avova_bem_opportunities")
+      .select("request_id,utility_type,amount,due_date,city,status")
+      .eq("status", "available")
+      .order("created_at", { ascending: true });
+    if (error) {
+      opportunitiesList.textContent = "As oportunidades aparecem somente para voluntários aprovados. Se seu cadastro já foi aprovado, atualize a sessão e tente novamente.";
+      return;
+    }
+    if (!data?.length) {
+      opportunitiesList.textContent = "Não há contas aprovadas disponíveis neste momento.";
+      return;
+    }
+    opportunitiesList.innerHTML = data.map(item => {
+      const kind = item.utility_type === "agua" ? "Água" : "Energia elétrica";
+      const date = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+      return '<div class="bem-request-item"><div><strong>' + kind + ' · ' + money(item.amount) +
+        '</strong><p>' + escapeText(item.city) + ' · Vencimento: ' + date +
+        '</p></div><button type="button" data-claim-request="' + escapeText(item.request_id) +
+        '">Quero ajudar a pagar</button></div>';
+    }).join("");
+  }
+
+  async function loadMyAssignments() {
+    if (!opportunitiesList) return;
+    const { data, error } = await supabaseClient.rpc("get_my_active_avova_bem_assignments");
+    if (error) {
+      // Um usuário comum não aprovado não deve receber oportunidades nem atribuições.
+      return;
+    }
+    if (!data?.length) return;
+    const heading = document.createElement("h4");
+    heading.textContent = "Contas que estou ajudando";
+    opportunitiesList.appendChild(heading);
+    data.forEach(item => {
+      const kind = item.utility_type === "agua" ? "Água" : "Energia elétrica";
+      const date = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+      const card = document.createElement("div");
+      card.className = "bem-request-item";
+      const info = document.createElement("div");
+      const strong = document.createElement("strong");
+      strong.textContent = kind + " · " + money(item.amount);
+      const detail = document.createElement("p");
+      detail.textContent = (item.city || "") + " · Vencimento: " + date;
+      info.append(strong, detail);
+      const actions = document.createElement("div");
+      actions.className = "bem-volunteer-actions";
+      const docButton = document.createElement("button");
+      docButton.type = "button";
+      docButton.dataset.openBemDocument = item.request_id;
+      docButton.textContent = "Ver documento (5 min)";
+      const payButton = document.createElement("button");
+      payButton.type = "button";
+      payButton.dataset.reportBemPayment = item.request_id;
+      payButton.dataset.amount = String(item.amount);
+      payButton.disabled = Boolean(item.pending_payment);
+      payButton.textContent = item.pending_payment
+        ? "Pagamento aguardando confirmação"
+        : "Registrar pagamento realizado";
+      actions.append(docButton, payButton);
+      card.append(info, actions);
+      opportunitiesList.appendChild(card);
+    });
+  }
+
+  async function refreshVolunteerArea() {
+    if (!opportunitiesList) return;
+    await loadOpportunities();
+    await loadMyAssignments();
+  }
+
+  const adminPanel = document.getElementById("bemAdminPanel");
+  const adminVolunteersList = document.getElementById("bemAdminVolunteersList");
+  const adminRequestsList = document.getElementById("bemAdminRequestsList");
+  const adminPaymentsList = document.getElementById("bemAdminPaymentsList");
+  const volunteerSignupButton = document.getElementById("bemVolunteerSignup");
+  const volunteerSignupMessage = document.getElementById("bemVolunteerSignupMessage");
+
+  if (volunteerSignupButton) {
+    volunteerSignupButton.addEventListener("click", async () => {
+      volunteerSignupButton.disabled = true;
+      if (volunteerSignupMessage) volunteerSignupMessage.textContent = "Enviando pedido de cadastro...";
+      try {
+        const { data, error } = await supabaseClient.rpc("request_avova_bem_volunteer_access");
+        if (error) throw error;
+        if (volunteerSignupMessage) {
+          volunteerSignupMessage.textContent = data === "approved"
+            ? "Seu cadastro de voluntário já está aprovado. As oportunidades serão carregadas."
+            : data === "suspended"
+              ? "Seu cadastro está suspenso. Entre em contato com a equipe AVOVA para solicitar uma revisão."
+              : "Pedido enviado. A equipe AVOVA precisa aprovar seu cadastro antes de liberar as contas.";
+          volunteerSignupMessage.className = "auth-message success";
+        }
+        await refreshVolunteerArea();
+      } catch (error) {
+        if (volunteerSignupMessage) {
+          volunteerSignupMessage.textContent = String(error?.message || error);
+          volunteerSignupMessage.className = "auth-message error";
+        }
+      } finally {
+        volunteerSignupButton.disabled = false;
+      }
+    });
+  }
+
+  async function loadAdminPanel() {
+    if (!adminPanel) return;
+    const { data: authData } = await supabaseClient.auth.getUser();
+    const isAdmin = authData?.user?.app_metadata?.avova_role === "admin";
+    adminPanel.hidden = !isAdmin;
+    if (!isAdmin) return;
+
+    const [
+      { data: volunteers, error: volunteersError },
+      { data: requests, error: requestsError },
+      { data: payments, error: paymentsError }
+    ] = await Promise.all([
+      supabaseClient.rpc("admin_list_avova_bem_pending_volunteers"),
+      supabaseClient.rpc("admin_list_avova_bem_pending_requests"),
+      supabaseClient.rpc("admin_list_avova_bem_pending_payments")
+    ]);
+
+    if (adminVolunteersList) {
+      if (volunteersError) adminVolunteersList.textContent = "Não foi possível carregar os cadastros de voluntários.";
+      else if (!volunteers?.length) adminVolunteersList.textContent = "Nenhum cadastro aguardando aprovação.";
+      else adminVolunteersList.innerHTML = volunteers.map(item =>
+        '<div class="bem-request-item"><div><strong>' + escapeText(item.volunteer_email || item.volunteer_id) +
+        '</strong><p>Pedido recebido em ' + new Date(item.requested_at).toLocaleString("pt-BR") +
+        '</p></div><button type="button" data-admin-approve-volunteer="' +
+        escapeText(item.volunteer_id) + '">Aprovar voluntário</button></div>'
+      ).join("");
+    }
+
+    if (adminRequestsList) {
+      if (requestsError) adminRequestsList.textContent = "Não foi possível carregar as solicitações para análise.";
+      else if (!requests?.length) adminRequestsList.textContent = "Nenhuma solicitação aguardando análise.";
+      else adminRequestsList.innerHTML = requests.map(item => {
+        const kind = item.utility_type === "agua" ? "Água" : "Energia elétrica";
+        const date = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+        return '<div class="bem-request-item"><div><strong>' + kind + ' · ' + money(item.amount) +
+          '</strong><p>' + escapeText(item.city) + ' · Vencimento: ' + date +
+          '</p><p>' + escapeText(item.description || "Sem mensagem adicional.") +
+          '</p></div><div class="bem-volunteer-actions"><button type="button" data-admin-open-doc="' +
+          escapeText(item.request_id) + '" data-document-path="' + escapeText(item.document_path) +
+          '">Conferir conta</button><button type="button" data-admin-publish="' +
+          escapeText(item.request_id) + '">Aprovar e publicar</button><button type="button" data-admin-reject-request="' +
+          escapeText(item.request_id) + '">Recusar</button></div></div>';
+      }).join("");
+    }
+
+    if (adminPaymentsList) {
+      if (paymentsError) adminPaymentsList.textContent = "Não foi possível carregar os pagamentos para conferência.";
+      else if (!payments?.length) adminPaymentsList.textContent = "Nenhum pagamento aguardando confirmação.";
+      else adminPaymentsList.innerHTML = payments.map(item =>
+        '<div class="bem-request-item"><div><strong>' + money(item.paid_amount) +
+        '</strong><p>Conta: ' + escapeText(item.request_id) + ' · Pagamento: ' +
+        new Date(item.paid_at).toLocaleString("pt-BR") + '</p><p>Referência: ' +
+        escapeText(item.receipt_reference || "Não informada") + '</p></div><div class="bem-volunteer-actions">' +
+        '<button type="button" data-admin-confirm-payment="' + escapeText(item.payment_id) +
+        '">Confirmar pagamento</button><button type="button" data-admin-reject-payment="' +
+        escapeText(item.payment_id) + '">Não confirmar</button></div></div>'
+      ).join("");
+    }
+  }
+
+  if (adminPanel) {
+    adminPanel.addEventListener("click", async event => {
+      const button = event.target.closest("button[data-admin-approve-volunteer],button[data-admin-open-doc],button[data-admin-publish],button[data-admin-reject-request],button[data-admin-confirm-payment],button[data-admin-reject-payment]");
+      if (!button) return;
+      button.disabled = true;
+      try {
+        if (button.dataset.adminApproveVolunteer) {
+          const { error } = await supabaseClient.rpc("admin_set_avova_bem_volunteer", {
+            p_user_id: button.dataset.adminApproveVolunteer,
+            p_approved: true,
+            p_notes: "Aprovado pela equipe AVOVA Bem."
+          });
+          if (error) throw error;
+          showVolunteerMessage("Cadastro de voluntário aprovado.", "success");
+        } else if (button.dataset.adminOpenDoc) {
+          const popup = window.open("about:blank", "_blank");
+          const { data, error } = await supabaseClient.storage.from(bucket).createSignedUrl(button.dataset.documentPath, 300);
+          if (error || !data?.signedUrl) throw new Error("Não foi possível abrir o documento para análise.");
+          if (popup) popup.location.href = data.signedUrl;
+          else throw new Error("Permita pop-ups para abrir o documento.");
+        } else if (button.dataset.adminPublish) {
+          const { error } = await supabaseClient.rpc("admin_publish_avova_bem_request", {
+            p_request_id: button.dataset.adminPublish
+          });
+          if (error) throw error;
+          showVolunteerMessage("Solicitação aprovada e publicada para voluntários aprovados.", "success");
+        } else if (button.dataset.adminRejectRequest) {
+          const reason = window.prompt("Motivo da recusa (obrigatório):", "");
+          if (reason === null) { button.disabled = false; return; }
+          const { error } = await supabaseClient.rpc("admin_reject_avova_bem_request", {
+            p_request_id: button.dataset.adminRejectRequest, p_reason: reason.trim()
+          });
+          if (error) throw error;
+          showVolunteerMessage("Solicitação recusada e decisão registrada.", "success");
+        } else if (button.dataset.adminConfirmPayment || button.dataset.adminRejectPayment) {
+          const confirmPayment = Boolean(button.dataset.adminConfirmPayment);
+          const note = window.prompt(confirmPayment
+            ? "Observação da conferência (opcional):"
+            : "Motivo para não confirmar (obrigatório):", "");
+          if (note === null) { button.disabled = false; return; }
+          const { error } = await supabaseClient.rpc("admin_confirm_avova_bem_payment", {
+            p_payment_id: confirmPayment ? button.dataset.adminConfirmPayment : button.dataset.adminRejectPayment,
+            p_confirm: confirmPayment,
+            p_review_note: note.trim() || null
+          });
+          if (error) throw error;
+          showVolunteerMessage(confirmPayment ? "Pagamento confirmado. A solicitação foi marcada como paga." : "Pagamento não confirmado; a atribuição continua ativa.", "success");
+        }
+        await loadAdminPanel();
+        await refreshVolunteerArea();
+      } catch (error) {
+        showVolunteerMessage(String(error?.message || error), "error");
+        button.disabled = false;
+      }
+    });
+  }
+
+  if (opportunitiesList) {
+    opportunitiesList.addEventListener("click", async event => {
+      const claimButton = event.target.closest("[data-claim-request]");
+      const docButton = event.target.closest("[data-open-bem-document]");
+      const payButton = event.target.closest("[data-report-bem-payment]");
+      const button = claimButton || docButton || payButton;
+      if (!button) return;
+      button.disabled = true;
+      try {
+        if (claimButton) {
+          const { data, error } = await supabaseClient.rpc("claim_avova_bem_request", {
+            p_request_id: claimButton.dataset.claimRequest
+          });
+          if (error) throw error;
+          const assignment = Array.isArray(data) ? data[0] : data;
+          if (!assignment?.assignment_id) throw new Error("A reserva não retornou uma atribuição válida.");
+          showVolunteerMessage("Conta atribuída a você com segurança. Use o botão 'Ver documento' na área 'Contas que estou ajudando'.", "success");
+          await refreshVolunteerArea();
+        } else if (docButton) {
+          await openAssignedDocument(docButton.dataset.openBemDocument);
+        } else if (payButton) {
+          const amount = Number(payButton.dataset.amount);
+          const reference = window.prompt("Informe uma referência do comprovante (opcional). Não informe dados bancários ou senhas:", "");
+          if (reference === null) { button.disabled = false; return; }
+          const { error } = await supabaseClient.rpc("report_avova_bem_payment", {
+            p_request_id: payButton.dataset.reportBemPayment,
+            p_paid_amount: amount,
+            p_paid_at: new Date().toISOString(),
+            p_receipt_reference: reference.trim() || null
+          });
+          if (error) throw error;
+          showVolunteerMessage("Pagamento registrado e enviado para confirmação da equipe AVOVA. A conta só será marcada como paga após essa conferência.", "success");
+          await refreshVolunteerArea();
+        }
+      } catch (error) {
+        showVolunteerMessage(String(error?.message || error), "error");
+        button.disabled = false;
+      }
+    });
+  }
+
   if (typeof supabaseClient !== "undefined" && supabaseClient) {
-    supabaseClient.auth.onAuthStateChange(() => { loadRequests(); });
+    supabaseClient.auth.onAuthStateChange(() => { loadRequests(); refreshVolunteerArea(); loadAdminPanel(); });
     loadRequests();
+    refreshVolunteerArea();
+    loadAdminPanel();
   }
 })();
