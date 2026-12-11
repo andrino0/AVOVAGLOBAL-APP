@@ -181,10 +181,10 @@ alter table public.avova_bem_audit_events enable row level security;
 
 -- Negar por padrão; liberar apenas operações explicitamente usadas pelo cliente.
 revoke all on all tables in schema public from public, anon, authenticated;
-grant select, update on public.profiles to authenticated;
-grant select, insert on public.avova_bem_volunteers to authenticated;
-grant select, insert, update on public.avova_bem_requests to authenticated;
-grant select, insert on public.avova_bem_documents to authenticated;
+grant select on public.profiles to authenticated;\ngrant update (display_name, city) on public.profiles to authenticated;
+grant select on public.avova_bem_volunteers to authenticated;\ngrant insert (user_id, status, application_note) on public.avova_bem_volunteers to authenticated;
+grant select on public.avova_bem_requests to authenticated;\ngrant insert (requester_id, utility_type, amount, due_date, city, description, status) on public.avova_bem_requests to authenticated;\ngrant update (status) on public.avova_bem_requests to authenticated;
+grant select on public.avova_bem_documents to authenticated;\ngrant insert (request_id, requester_id, storage_path, mime_type, file_size_bytes) on public.avova_bem_documents to authenticated;
 grant select on public.avova_bem_assignments to authenticated;
 grant select, insert on public.avova_bem_payments to authenticated;
 revoke all on public.avova_bem_audit_events from public, anon, authenticated;
