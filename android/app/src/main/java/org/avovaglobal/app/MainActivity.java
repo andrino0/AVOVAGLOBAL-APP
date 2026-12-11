@@ -131,11 +131,19 @@ public class MainActivity extends Activity {
     }
 
     private void openExternalDownload(Uri uri) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+        intent.addCategory(Intent.CATEGORY_BROWSABLE);
         try {
-            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(intent);
-        } catch (Exception ignored) {
+        } catch (Exception firstError) {
+            try {
+                Intent chooser = Intent.createChooser(intent, "Baixar atualização da AVOVA GLOBAL");
+                startActivity(chooser);
+            } catch (Exception secondError) {
+                android.widget.Toast.makeText(this,
+                    "Não foi possível abrir o navegador. Copie o link de download no site da AVOVA GLOBAL.",
+                    android.widget.Toast.LENGTH_LONG).show();
+            }
         }
     }
 
