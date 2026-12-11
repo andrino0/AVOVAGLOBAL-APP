@@ -89,7 +89,7 @@ jobs:
           arch: x86_64
           profile: pixel_2
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
           emulator-boot-timeout: 600
           script: |
             set -euo pipefail
@@ -111,6 +111,8 @@ jobs:
             adb install -r "$CURRENT_APK"
             UPDATED_PACKAGE_INFO="$(adb shell dumpsys package org.avovaglobal.app)"
             [[ "$UPDATED_PACKAGE_INFO" == *"versionCode=33"* ]]
+            [[ "$UPDATED_PACKAGE_INFO" == *"versionName=1.3.8"* ]]
+            adb logcat -c
             adb shell am force-stop org.avovaglobal.app
             UPDATED_START="$(adb shell am start -W -n org.avovaglobal.app/.MainActivity)"
             echo "$UPDATED_START"
@@ -146,10 +148,10 @@ jobs:
           test -n "$OLD_CERT"
           test -n "$NEW_CERT"
           if [ "$OLD_CERT" != "$NEW_CERT" ]; then
-            echo "::error::A assinatura da versão nova é diferente da versão 1.2.3. Publicação bloqueada."
+            echo "::error::A assinatura da versão nova é diferente da versão 1.3.7. Publicação bloqueada."
             exit 1
           fi
-          echo "Assinatura idêntica à versão 1.2.3: $NEW_CERT"
+          echo "Assinatura idêntica à versão 1.3.7: $NEW_CERT"
 
       - name: Prepare fixed download filename
         run: cp android/app/build/outputs/apk/release/app-release.apk android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
