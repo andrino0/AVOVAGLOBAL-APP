@@ -4,6 +4,7 @@ on:
   pull_request:
     branches:
       - feature/avova-bem-pagamento-solidario
+      - fix/avova-bem-secure-flow
   push:
     branches:
       - fix/avova-bem-secure-flow
