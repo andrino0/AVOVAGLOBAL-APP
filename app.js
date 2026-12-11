@@ -50,7 +50,6 @@ function showMessage(message,type="info"){
   authMessage.className="auth-message "+type;
 }
 function setAuthView(user){
-  document.body.classList.toggle("avova-authenticated",!!user);
   if(!authSignedOut||!authSignedIn)return;
   authSignedOut.hidden=!!user;
   authSignedIn.hidden=!user;
