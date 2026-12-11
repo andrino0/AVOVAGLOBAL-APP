@@ -217,3 +217,30 @@ footer{background:#031326;color:#C8D9E1}
 .participation-consent{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:#d8e9f5}
 .participation-consent input{width:auto;min-height:auto;margin-top:4px}
 @media(max-width:650px){.participation-grid{grid-template-columns:1fr}.participation-panel{padding:17px}}
+
+
+/* AVOVA GLOBAL 1.1.9 — espaço seguro para câmera, status e navegação Android */
+@media(max-width:800px){
+  .topbar{
+    padding:18px 62px 18px 16px;
+    gap:12px;
+  }
+  .brand img{
+    width:160px;
+    max-width:50vw;
+  }
+  .update-bell{
+    top:16px;
+    right:12px;
+    min-width:44px;
+    height:44px;
+    padding:0 9px;
+  }
+  .floating-menu{
+    right:14px;
+    bottom:26px;
+  }
+  .floating-menu-toggle{
+    min-height:48px;
+  }
+}
