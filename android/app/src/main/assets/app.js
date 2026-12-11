@@ -155,7 +155,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.3.8";
+const AVOVA_APP_VERSION="1.3.10";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -171,8 +171,15 @@ async function checkAvovaUpdate(){
     const response=await fetch("https://andrino0.github.io/AVOVAGLOBAL-APP/app-update.json?ts="+Date.now(),{cache:"no-store"});
     if(!response.ok)throw new Error("manifesto indisponível");
     const update=await response.json();
-    const current=AVOVA_APP_VERSION.split(".").map(Number),latest=String(update.version||AVOVA_APP_VERSION).split(".").map(Number);
-    avovaUpdateAvailable=latest.some((n,i)=>n>(current[i]||0)) && !latest.every((n,i)=>n===(current[i]||0));
+    const candidate=String(update.version||AVOVA_APP_VERSION).split(".").map(part=>Number.parseInt(part,10)||0);
+    const installed=AVOVA_APP_VERSION.split(".").map(part=>Number.parseInt(part,10)||0);
+    const parts=Math.max(candidate.length,installed.length);
+    let comparison=0;
+    for(let i=0;i<parts;i++){
+      const difference=(candidate[i]||0)-(installed[i]||0);
+      if(difference!==0){comparison=difference;break;}
+    }
+    avovaUpdateAvailable=comparison>0;
     if(updateBellDot)updateBellDot.hidden=!avovaUpdateAvailable;
     if(avovaUpdateAvailable){
       if(updateNoticeTitle)updateNoticeTitle.textContent=update.title||"Atualização do AVOVA GLOBAL";
@@ -192,13 +199,16 @@ if(updateBell&&updateNotice){
     updateBell.setAttribute("aria-expanded","false");
   });
   checkAvovaUpdate();
-  // O aviso do sino acompanha a regra do menu: ao sair do topo, fecha automaticamente.
-  window.addEventListener("scroll",()=>{
-    if(window.scrollY>8 && !updateNotice.hidden){
+  // Fecha o aviso ao rolar a janela ou o documento (WebView Android).
+  const closeUpdateNoticeOnScroll=()=>{
+    const position=Math.max(window.scrollY||0,document.documentElement?.scrollTop||0,document.body?.scrollTop||0);
+    if(position>8&&!updateNotice.hidden){
       updateNotice.hidden=true;
       updateBell.setAttribute("aria-expanded","false");
     }
-  },{passive:true});
+  };
+  window.addEventListener("scroll",closeUpdateNoticeOnScroll,{passive:true});
+  document.addEventListener("scroll",closeUpdateNoticeOnScroll,{passive:true,capture:true});
 }
 
-// Build trigger for AVOVA GLOBAL 1.3.8 — navegação única e painel do sino protegido.
+// AVOVA GLOBAL 1.3.10 — menu e sino sincronizados com a versão instalada.
