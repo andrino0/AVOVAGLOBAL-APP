@@ -12,8 +12,9 @@ function closeFloatingMenu(){
 function updateFloatingMenu(){
  if(!pageHeader||!floatingMenu)return;
  const headerBottom=pageHeader.getBoundingClientRect().bottom;
- floatingMenu.classList.toggle("visible",headerBottom<0);
- if(headerBottom>=0)closeFloatingMenu();
+ const mobileMenu=window.matchMedia("(max-width: 800px)").matches;
+ floatingMenu.classList.toggle("visible",mobileMenu||headerBottom<0);
+ if(!mobileMenu&&headerBottom>=0)closeFloatingMenu();
 }
 floatingToggle?.addEventListener("click",()=>{
  const open=!floatingMenu.classList.contains("open");
@@ -60,6 +61,7 @@ function setAuthView(user){
     document.getElementById("signedInEmail").textContent=user.email||"";
     closeFloatingMenu();
     window.scrollTo(0,0);
+    updateFloatingMenu();
   }else{
     closeFloatingMenu();
     window.scrollTo(0,0);
@@ -146,7 +148,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.2.1";
+const AVOVA_APP_VERSION="1.2.2";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
