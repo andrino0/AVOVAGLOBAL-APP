@@ -1,6 +1,6 @@
 {
-  "version": "1.2.0",
-  "title": "Cadastro obrigatório para usar o aplicativo",
-  "message": "Agora é necessário criar uma conta ou entrar para acessar as áreas internas do AVOVA GLOBAL.",
+  "version": "1.2.1",
+  "title": "AVOVA GLOBAL atualizado",
+  "message": "Correção: ao entrar, você vai direto ao conteúdo do aplicativo, sem voltar à apresentação inicial.",
   "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk"
 }
