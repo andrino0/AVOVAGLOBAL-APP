@@ -53,6 +53,7 @@ function setAuthView(user){
   authSignedOut.hidden=!!user;
   authSignedIn.hidden=!user;
   document.body.classList.toggle("app-auth-locked",!user);
+  document.body.classList.toggle("app-authenticated",!!user);
   if(user){
     const name=user.user_metadata?.display_name||user.user_metadata?.name||"Bem-vindo(a)!";
     document.getElementById("signedInName").textContent=name;
@@ -145,7 +146,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.2.0";
+const AVOVA_APP_VERSION="1.2.1";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
