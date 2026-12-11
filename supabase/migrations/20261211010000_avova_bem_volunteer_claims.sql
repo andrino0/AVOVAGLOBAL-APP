@@ -1,194 +1,395 @@
--- AVOVA GLOBAL — participação de voluntários no pagamento de contas.
--- Mantém os documentos privados e libera acesso somente após uma solicitação ser aprovada
--- (status = 'available') e um voluntário autenticado assumir a solicitação.
+-- AVOVA GLOBAL — fluxo seguro de ajuda com contas (não aplicado automaticamente).
+-- Pré-requisito: public.avova_bem_requests e bucket privado avova-bem-private já existem.
+-- Administradores: auth.users.app_metadata.avova_role = 'admin' (nunca user_metadata).
+-- Todas as operações que mudam estado são transacionais e chamadas por RPC autenticada.
 
-create table if not exists public.avova_bem_opportunities (
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
+create table public.avova_bem_volunteers (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending','approved','suspended')),
+  approved_by uuid references auth.users(id),
+  approved_at timestamptz,
+  notes text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check ((status = 'approved' and approved_by is not null and approved_at is not null)
+      or status <> 'approved')
+);
+alter table public.avova_bem_volunteers enable row level security;
+revoke all on public.avova_bem_volunteers from public, anon, authenticated;
+grant select on public.avova_bem_volunteers to authenticated;
+create policy "AVOVA Bem: voluntário consulta seu próprio cadastro"
+  on public.avova_bem_volunteers for select to authenticated
+  using (user_id = (select auth.uid()));
+create policy "AVOVA Bem: administração consulta voluntários"
+  on public.avova_bem_volunteers for select to authenticated
+  using ((select auth.jwt())->'app_metadata'->>'avova_role' = 'admin');
+
+create table public.avova_bem_opportunities (
   request_id uuid primary key references public.avova_bem_requests(id) on delete cascade,
   utility_type text not null check (utility_type in ('agua','energia')),
   amount numeric(12,2) not null check (amount > 0),
   due_date date not null,
   city text not null,
   status text not null default 'available' check (status in ('available','claimed','paid')),
+  approved_by uuid not null references auth.users(id),
+  approved_at timestamptz not null default now(),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-
 alter table public.avova_bem_opportunities enable row level security;
-revoke all on table public.avova_bem_opportunities from anon, public;
-grant select (request_id, utility_type, amount, due_date, city, status, created_at) on table public.avova_bem_opportunities to authenticated;
+revoke all on public.avova_bem_opportunities from public, anon, authenticated;
+grant select (request_id, utility_type, amount, due_date, city, status, approved_at, created_at)
+  on public.avova_bem_opportunities to authenticated;
+create policy "AVOVA Bem: somente voluntários aprovados veem oportunidades"
+  on public.avova_bem_opportunities for select to authenticated
+  using (
+    status = 'available'
+    and exists (
+      select 1 from public.avova_bem_volunteers v
+      where v.user_id = (select auth.uid()) and v.status = 'approved'
+    )
+  );
 
-create table if not exists public.avova_bem_claims (
+create table public.avova_bem_assignments (
   id uuid primary key default gen_random_uuid(),
-  request_id uuid not null unique references public.avova_bem_requests(id) on delete cascade,
-  helper_id uuid not null references auth.users(id) on delete cascade,
-  status text not null default 'active' check (status in ('active','completed','withdrawn')),
+  request_id uuid not null references public.avova_bem_requests(id),
+  volunteer_id uuid not null references auth.users(id),
+  status text not null default 'active' check (status in ('active','released','completed')),
+  assigned_at timestamptz not null default now(),
+  ended_at timestamptz,
+  ended_by uuid references auth.users(id),
+  end_reason text
+);
+create unique index avova_bem_one_active_assignment_per_request
+  on public.avova_bem_assignments(request_id) where status = 'active';
+alter table public.avova_bem_assignments enable row level security;
+revoke all on public.avova_bem_assignments from public, anon, authenticated;
+grant select on public.avova_bem_assignments to authenticated;
+create policy "AVOVA Bem: partes consultam sua atribuição"
+  on public.avova_bem_assignments for select to authenticated
+  using (
+    volunteer_id = (select auth.uid())
+    or exists (
+      select 1 from public.avova_bem_requests r
+      where r.id = request_id and r.requester_id = (select auth.uid())
+    )
+    or (select auth.jwt())->'app_metadata'->>'avova_role' = 'admin'
+  );
+
+create table public.avova_bem_payments (
+  id uuid primary key default gen_random_uuid(),
+  request_id uuid not null references public.avova_bem_requests(id),
+  assignment_id uuid not null references public.avova_bem_assignments(id),
+  volunteer_id uuid not null references auth.users(id),
+  paid_amount numeric(12,2) not null check (paid_amount > 0),
+  paid_at timestamptz not null,
+  payment_method text not null default 'direct_to_provider'
+    check (payment_method = 'direct_to_provider'),
+  receipt_reference text,
+  status text not null default 'pending_confirmation'
+    check (status in ('pending_confirmation','confirmed','rejected')),
+  reported_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  reviewed_by uuid references auth.users(id),
+  review_note text
+);
+create unique index avova_bem_one_pending_payment_per_assignment
+  on public.avova_bem_payments(assignment_id) where status = 'pending_confirmation';
+alter table public.avova_bem_payments enable row level security;
+revoke all on public.avova_bem_payments from public, anon, authenticated;
+grant select on public.avova_bem_payments to authenticated;
+create policy "AVOVA Bem: partes consultam registros de pagamento"
+  on public.avova_bem_payments for select to authenticated
+  using (
+    volunteer_id = (select auth.uid())
+    or exists (
+      select 1 from public.avova_bem_requests r
+      where r.id = request_id and r.requester_id = (select auth.uid())
+    )
+    or (select auth.jwt())->'app_metadata'->>'avova_role' = 'admin'
+  );
+
+create table public.avova_bem_audit_events (
+  id bigint generated always as identity primary key,
+  actor_id uuid references auth.users(id),
+  event_type text not null,
+  request_id uuid references public.avova_bem_requests(id),
+  assignment_id uuid references public.avova_bem_assignments(id),
+  payment_id uuid references public.avova_bem_payments(id),
+  details jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+alter table public.avova_bem_audit_events enable row level security;
+revoke all on public.avova_bem_audit_events from public, anon, authenticated;
+grant select on public.avova_bem_audit_events to authenticated;
+create policy "AVOVA Bem: somente administração consulta auditoria"
+  on public.avova_bem_audit_events for select to authenticated
+  using ((select auth.jwt())->'app_metadata'->>'avova_role' = 'admin');
 
-alter table public.avova_bem_claims enable row level security;
-revoke all on table public.avova_bem_claims from anon, public;
-grant select, insert on table public.avova_bem_claims to authenticated;
-
-do $$
-begin
-  if not exists (
-    select 1 from pg_policies
-    where schemaname='public' and tablename='avova_bem_opportunities'
-      and policyname='AVOVA Bem: voluntários veem oportunidades liberadas'
-  ) then
-    create policy "AVOVA Bem: voluntários veem oportunidades liberadas"
-      on public.avova_bem_opportunities for select to authenticated
-      using (
-        status = 'available'
-        or exists (
-          select 1 from public.avova_bem_claims c
-          where c.request_id = avova_bem_opportunities.request_id and c.helper_id = (select auth.uid())
-        )
-      );
-  end if;
-end $$;
-
-do $$
-begin
-  if not exists (
-    select 1 from pg_policies
-    where schemaname='public' and tablename='avova_bem_claims'
-      and policyname='AVOVA Bem: voluntário consulta sua participação'
-  ) then
-    create policy "AVOVA Bem: voluntário consulta sua participação"
-      on public.avova_bem_claims for select to authenticated
-      using (
-        helper_id = (select auth.uid())
-        or exists (
-          select 1 from public.avova_bem_requests r
-          where r.id = request_id and r.requester_id = (select auth.uid())
-        )
-      );
-  end if;
-  if not exists (
-    select 1 from pg_policies
-    where schemaname='public' and tablename='avova_bem_claims'
-      and policyname='AVOVA Bem: voluntário assume oportunidade disponível'
-  ) then
-    create policy "AVOVA Bem: voluntário assume oportunidade disponível"
-      on public.avova_bem_claims for insert to authenticated
-      with check (
-        helper_id = (select auth.uid())
-        and exists (
-          select 1 from public.avova_bem_opportunities o
-          where o.request_id = avova_bem_claims.request_id and o.status = 'available'
-        )
-      );
-  end if;
-end $$;
-
-create table if not exists public.avova_bem_claim_documents (
-  request_id uuid not null references public.avova_bem_requests(id) on delete cascade,
-  helper_id uuid not null references auth.users(id) on delete cascade,
-  document_path text not null,
-  created_at timestamptz not null default now(),
-  primary key (request_id, helper_id)
-);
-alter table public.avova_bem_claim_documents enable row level security;
-revoke all on table public.avova_bem_claim_documents from anon, public;
-grant select on table public.avova_bem_claim_documents to authenticated;
-create policy "AVOVA Bem: voluntário consulta somente documento da conta assumida"
-  on public.avova_bem_claim_documents for select to authenticated
-  using (helper_id = (select auth.uid()));
-
--- Sincroniza a vitrine pública restrita a usuários autenticados quando a equipe
--- aprova, assume ou encerra uma solicitação. A tabela da solicitação continua privada.
-create schema if not exists private;
-revoke all on schema private from public, anon, authenticated;
-
-create or replace function private.sync_avova_bem_opportunity()
-returns trigger
-language plpgsql
-security definer
-set search_path = pg_catalog, public
+-- Cadastro/aprovação de voluntário. Somente admin altera o estado.
+create or replace function public.admin_set_avova_bem_volunteer(
+  p_user_id uuid, p_approved boolean, p_notes text default null
+) returns void
+language plpgsql security definer
+set search_path = ''
 as $$
+declare v_status text;
 begin
-  if new.status = 'available' then
-    insert into public.avova_bem_opportunities
-      (request_id, utility_type, amount, due_date, city, status)
-    values
-      (new.id, new.utility_type, new.amount, new.due_date, new.city, 'available')
-    on conflict (request_id) do update
-      set utility_type = excluded.utility_type,
-          amount = excluded.amount,
-          due_date = excluded.due_date,
-          city = excluded.city,
-          status = 'available',
-          updated_at = now();
-  elsif new.status in ('claimed','paid') then
-    update public.avova_bem_opportunities
-       set status = new.status, updated_at = now()
-     where request_id = new.id;
-  elsif new.status in ('rejected','cancelled') then
-    delete from public.avova_bem_opportunities where request_id = new.id;
+  if auth.uid() is null or (auth.jwt()->'app_metadata'->>'avova_role') is distinct from 'admin' then
+    raise exception 'Ação restrita à administração.';
   end if;
-  return new;
+  v_status := case when p_approved then 'approved' else 'suspended' end;
+  insert into public.avova_bem_volunteers(user_id,status,approved_by,approved_at,notes,updated_at)
+  values (p_user_id,v_status,case when p_approved then auth.uid() end,
+          case when p_approved then now() end,left(p_notes,1000),now())
+  on conflict (user_id) do update
+    set status=excluded.status, approved_by=excluded.approved_by,
+        approved_at=excluded.approved_at, notes=excluded.notes, updated_at=now();
+  insert into public.avova_bem_audit_events(actor_id,event_type,details)
+  values (auth.uid(),case when p_approved then 'volunteer_approved' else 'volunteer_suspended' end,
+          jsonb_build_object('volunteer_id',p_user_id,'notes',left(p_notes,1000)));
 end;
 $$;
-revoke all on function private.sync_avova_bem_opportunity() from public, anon, authenticated;
+revoke all on function public.admin_set_avova_bem_volunteer(uuid,boolean,text) from public, anon;
+grant execute on function public.admin_set_avova_bem_volunteer(uuid,boolean,text) to authenticated;
 
-drop trigger if exists avova_bem_sync_opportunity on public.avova_bem_requests;
-create trigger avova_bem_sync_opportunity
-after update of status on public.avova_bem_requests
-for each row
-when (old.status is distinct from new.status)
-execute function private.sync_avova_bem_opportunity();
-
--- Ao assumir uma oportunidade, muda a solicitação para claimed; a atualização
--- acima retira a conta da lista geral de oportunidades.
-create or replace function private.claim_avova_bem_opportunity()
-returns trigger
-language plpgsql
-security definer
-set search_path = pg_catalog, public
+-- Publica uma solicitação somente após análise humana. Confere caminho e arquivo privado.
+create or replace function public.admin_publish_avova_bem_request(p_request_id uuid)
+returns void
+language plpgsql security definer
+set search_path = ''
 as $$
-declare
-  v_document_path text;
+declare r public.avova_bem_requests%rowtype;
 begin
-  update public.avova_bem_requests
-     set status = 'claimed', updated_at = now()
-   where id = new.request_id and status = 'available'
-   returning document_path into v_document_path;
-  if not found then
-    raise exception 'Esta solicitação não está mais disponível.';
+  if auth.uid() is null or (auth.jwt()->'app_metadata'->>'avova_role') is distinct from 'admin' then
+    raise exception 'Ação restrita à administração.';
   end if;
-  insert into public.avova_bem_claim_documents (request_id, helper_id, document_path)
-  values (new.request_id, new.helper_id, v_document_path);
-  return new;
+  select * into r from public.avova_bem_requests where id=p_request_id for update;
+  if not found or r.status <> 'pending_review' then
+    raise exception 'Solicitação não encontrada ou fora da etapa de análise.';
+  end if;
+  if r.document_path is null
+     or split_part(r.document_path,'/',1) <> r.requester_id::text
+     or split_part(r.document_path,'/',2) <> r.id::text
+     or not exists (
+       select 1 from storage.objects o
+       where o.bucket_id='avova-bem-private' and o.name=r.document_path
+     ) then
+    raise exception 'Documento ausente ou caminho inválido; solicitação não publicada.';
+  end if;
+  insert into public.avova_bem_opportunities
+    (request_id,utility_type,amount,due_date,city,status,approved_by,approved_at)
+  values (r.id,r.utility_type,r.amount,r.due_date,r.city,'available',auth.uid(),now());
+  update public.avova_bem_requests set status='available',updated_at=now() where id=r.id;
+  insert into public.avova_bem_audit_events(actor_id,event_type,request_id,details)
+  values (auth.uid(),'request_published',r.id,jsonb_build_object('amount',r.amount,'utility_type',r.utility_type));
 end;
-$;
-revoke all on function private.claim_avova_bem_opportunity() from public, anon, authenticated;
+$$;
+revoke all on function public.admin_publish_avova_bem_request(uuid) from public, anon;
+grant execute on function public.admin_publish_avova_bem_request(uuid) to authenticated;
 
-drop trigger if exists avova_bem_claim_opportunity on public.avova_bem_claims;
-create trigger avova_bem_claim_opportunity
-after insert on public.avova_bem_claims
-for each row
-execute function private.claim_avova_bem_opportunity();
-
--- O arquivo permanece privado. O solicitante mantém seu acesso original;
--- o voluntário só consegue ler o documento depois de assumir aquela conta.
-do $$
+-- Reserva atômica: bloqueia a oportunidade, valida voluntário e documento, cria atribuição
+-- e altera os estados na mesma transação. Não há INSERT direto permitido nas tabelas.
+create or replace function public.claim_avova_bem_request(p_request_id uuid)
+returns table (assignment_id uuid, document_path text)
+language plpgsql security definer
+set search_path = ''
+as $$
+declare v_op public.avova_bem_opportunities%rowtype;
+        v_req public.avova_bem_requests%rowtype;
+        v_assignment uuid;
 begin
-  if not exists (
-    select 1 from pg_policies
-    where schemaname='storage' and tablename='objects'
-      and policyname='AVOVA Bem: voluntário consulta conta assumida'
-  ) then
-    create policy "AVOVA Bem: voluntário consulta conta assumida"
-      on storage.objects for select to authenticated
-      using (
-        bucket_id = 'avova-bem-private'
-        and exists (
-          select 1 from public.avova_bem_claims c
-          where c.request_id::text = (storage.foldername(name))[2]
-            and c.helper_id = (select auth.uid())
-            and c.status = 'active'
-        )
-      );
+  if auth.uid() is null then raise exception 'Entre na sua conta AVOVA.'; end if;
+  if not exists (select 1 from public.avova_bem_volunteers v
+                 where v.user_id=auth.uid() and v.status='approved') then
+    raise exception 'Seu cadastro de voluntário ainda não foi aprovado.';
   end if;
-end $$;
+  select * into v_op from public.avova_bem_opportunities
+   where request_id=p_request_id for update;
+  if not found or v_op.status <> 'available' then
+    raise exception 'Esta conta não está mais disponível.';
+  end if;
+  select * into v_req from public.avova_bem_requests
+   where id=p_request_id for update;
+  if not found or v_req.status <> 'available'
+     or v_req.document_path is null
+     or split_part(v_req.document_path,'/',1) <> v_req.requester_id::text
+     or split_part(v_req.document_path,'/',2) <> v_req.id::text
+     or not exists (select 1 from storage.objects o
+                    where o.bucket_id='avova-bem-private' and o.name=v_req.document_path) then
+    raise exception 'A solicitação ou o documento não está disponível para liberação.';
+  end if;
+  insert into public.avova_bem_assignments(request_id,volunteer_id,status)
+  values (p_request_id,auth.uid(),'active') returning id into v_assignment;
+  update public.avova_bem_requests set status='claimed',updated_at=now() where id=p_request_id;
+  update public.avova_bem_opportunities set status='claimed',updated_at=now() where request_id=p_request_id;
+  insert into public.avova_bem_audit_events(actor_id,event_type,request_id,assignment_id)
+  values (auth.uid(),'request_claimed',p_request_id,v_assignment);
+  return query select v_assignment,v_req.document_path;
+end;
+$$;
+revoke all on function public.claim_avova_bem_request(uuid) from public, anon;
+grant execute on function public.claim_avova_bem_request(uuid) to authenticated;
+
+-- Voluntário registra o pagamento realizado diretamente à concessionária.
+-- O valor precisa corresponder ao valor aprovado; a situação só muda após confirmação admin.
+create or replace function public.report_avova_bem_payment(
+  p_request_id uuid, p_paid_amount numeric, p_paid_at timestamptz,
+  p_receipt_reference text default null
+) returns uuid
+language plpgsql security definer
+set search_path = ''
+as $$
+declare v_assignment public.avova_bem_assignments%rowtype;
+        v_request public.avova_bem_requests%rowtype;
+        v_payment uuid;
+begin
+  if auth.uid() is null then raise exception 'Entre na sua conta AVOVA.'; end if;
+  select * into v_assignment from public.avova_bem_assignments
+   where request_id=p_request_id and volunteer_id=auth.uid() and status='active'
+   for update;
+  if not found then raise exception 'Você não possui uma atribuição ativa para esta conta.'; end if;
+  select * into v_request from public.avova_bem_requests
+   where id=p_request_id for update;
+  if not found or v_request.status <> 'claimed' then
+    raise exception 'A conta não está na etapa de pagamento.';
+  end if;
+  if p_paid_amount is null or p_paid_amount <= 0 or p_paid_amount <> v_request.amount then
+    raise exception 'O valor informado precisa ser igual ao valor aprovado da conta.';
+  end if;
+  if p_paid_at is null or p_paid_at > now() + interval '5 minutes' then
+    raise exception 'Informe uma data e hora de pagamento válidas.';
+  end if;
+  insert into public.avova_bem_payments
+    (request_id,assignment_id,volunteer_id,paid_amount,paid_at,payment_method,receipt_reference)
+  values (p_request_id,v_assignment.id,auth.uid(),p_paid_amount,p_paid_at,
+          'direct_to_provider',nullif(left(trim(p_receipt_reference),120),''))
+  returning id into v_payment;
+  insert into public.avova_bem_audit_events(actor_id,event_type,request_id,assignment_id,payment_id)
+  values (auth.uid(),'payment_reported',p_request_id,v_assignment.id,v_payment);
+  return v_payment;
+end;
+$$;
+revoke all on function public.report_avova_bem_payment(uuid,numeric,timestamptz,text) from public, anon;
+grant execute on function public.report_avova_bem_payment(uuid,numeric,timestamptz,text) to authenticated;
+
+-- Confirmação administrativa fecha pagamento, atribuição, solicitação e oportunidade atomicamente.
+create or replace function public.admin_confirm_avova_bem_payment(
+  p_payment_id uuid, p_confirm boolean, p_review_note text default null
+) returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+declare v_payment public.avova_bem_payments%rowtype;
+        v_assignment public.avova_bem_assignments%rowtype;
+        v_request public.avova_bem_requests%rowtype;
+begin
+  if auth.uid() is null or (auth.jwt()->'app_metadata'->>'avova_role') is distinct from 'admin' then
+    raise exception 'Ação restrita à administração.';
+  end if;
+  select * into v_payment from public.avova_bem_payments where id=p_payment_id for update;
+  if not found or v_payment.status <> 'pending_confirmation' then
+    raise exception 'Pagamento não encontrado ou já analisado.';
+  end if;
+  select * into v_assignment from public.avova_bem_assignments
+   where id=v_payment.assignment_id for update;
+  select * into v_request from public.avova_bem_requests
+   where id=v_payment.request_id for update;
+  if not found or v_assignment.status <> 'active' or v_request.status <> 'claimed'
+     or v_assignment.volunteer_id <> v_payment.volunteer_id
+     or v_assignment.request_id <> v_payment.request_id
+     or v_payment.paid_amount <> v_request.amount then
+    raise exception 'Os registros não correspondem a uma atribuição ativa válida.';
+  end if;
+  update public.avova_bem_payments
+    set status=case when p_confirm then 'confirmed' else 'rejected' end,
+        reviewed_at=now(),reviewed_by=auth.uid(),review_note=left(p_review_note,1000)
+    where id=p_payment_id;
+  if p_confirm then
+    update public.avova_bem_assignments set status='completed',ended_at=now(),
+      ended_by=auth.uid(),end_reason='payment_confirmed' where id=v_assignment.id and status='active';
+    if not found then raise exception 'Não foi possível concluir a atribuição.'; end if;
+    update public.avova_bem_requests set status='paid',updated_at=now()
+      where id=v_request.id and status='claimed';
+    if not found then raise exception 'Não foi possível atualizar a solicitação.'; end if;
+    update public.avova_bem_opportunities set status='paid',updated_at=now()
+      where request_id=v_request.id and status='claimed';
+    if not found then raise exception 'Não foi possível atualizar a oportunidade.'; end if;
+  end if;
+  insert into public.avova_bem_audit_events(actor_id,event_type,request_id,assignment_id,payment_id,details)
+  values (auth.uid(),case when p_confirm then 'payment_confirmed' else 'payment_rejected' end,
+          v_request.id,v_assignment.id,p_payment_id,jsonb_build_object('note',left(p_review_note,1000)));
+end;
+$$;
+revoke all on function public.admin_confirm_avova_bem_payment(uuid,boolean,text) from public, anon;
+grant execute on function public.admin_confirm_avova_bem_payment(uuid,boolean,text) to authenticated;
+
+-- Liberação administrativa de uma atribuição, mantendo histórico e reabrindo a conta.
+create or replace function public.admin_release_avova_bem_assignment(
+  p_assignment_id uuid, p_reason text
+) returns void
+language plpgsql security definer
+set search_path = ''
+as $$
+declare v_assignment public.avova_bem_assignments%rowtype;
+begin
+  if auth.uid() is null or (auth.jwt()->'app_metadata'->>'avova_role') is distinct from 'admin' then
+    raise exception 'Ação restrita à administração.';
+  end if;
+  if nullif(trim(p_reason),'') is null then raise exception 'Informe o motivo da liberação.'; end if;
+  select * into v_assignment from public.avova_bem_assignments
+   where id=p_assignment_id for update;
+  if not found or v_assignment.status <> 'active' then
+    raise exception 'Atribuição não encontrada ou não está ativa.';
+  end if;
+  if exists (select 1 from public.avova_bem_payments p
+             where p.assignment_id=v_assignment.id and p.status='pending_confirmation') then
+    raise exception 'Analise o pagamento pendente antes de liberar a atribuição.';
+  end if;
+  update public.avova_bem_assignments set status='released',ended_at=now(),
+    ended_by=auth.uid(),end_reason=left(p_reason,500)
+   where id=v_assignment.id and status='active';
+  if not found then raise exception 'A atribuição já foi encerrada.'; end if;
+  update public.avova_bem_requests set status='available',updated_at=now()
+   where id=v_assignment.request_id and status='claimed';
+  if not found then raise exception 'A solicitação não pode ser reaberta; operação cancelada.'; end if;
+  update public.avova_bem_opportunities set status='available',updated_at=now()
+   where request_id=v_assignment.request_id and status='claimed';
+  if not found then raise exception 'A oportunidade não pode ser reaberta; operação cancelada.'; end if;
+  insert into public.avova_bem_audit_events(actor_id,event_type,request_id,assignment_id,details)
+  values (auth.uid(),'assignment_released',v_assignment.request_id,v_assignment.id,
+          jsonb_build_object('reason',left(p_reason,500)));
+end;
+$$;
+revoke all on function public.admin_release_avova_bem_assignment(uuid,text) from public, anon;
+grant execute on function public.admin_release_avova_bem_assignment(uuid,text) to authenticated;
+
+-- Storage continua privado. A política exige voluntário aprovado, atribuição ativa,
+-- solicitação reivindicada e correspondência exata entre caminho e documento.
+drop policy if exists "AVOVA Bem: voluntário consulta conta assumida" on storage.objects;
+create policy "AVOVA Bem: voluntário aprovado consulta documento da atribuição ativa"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id = 'avova-bem-private'
+    and exists (
+      select 1
+      from public.avova_bem_assignments a
+      join public.avova_bem_volunteers v on v.user_id=a.volunteer_id
+      join public.avova_bem_requests r on r.id=a.request_id
+      where a.volunteer_id=(select auth.uid())
+        and a.status='active'
+        and v.status='approved'
+        and r.status='claimed'
+        and r.document_path=storage.objects.name
+        and split_part(storage.objects.name,'/',1)=r.requester_id::text
+        and split_part(storage.objects.name,'/',2)=r.id::text
+    )
+  );
+
+comment on table public.avova_bem_volunteers is 'Aprovação administrativa de voluntários AVOVA Bem.';
+comment on table public.avova_bem_assignments is 'Histórico de atribuições de contas a voluntários.';
+comment on table public.avova_bem_payments is 'Comprovantes/referências de pagamentos diretos, sujeitos à confirmação administrativa.';
+comment on table public.avova_bem_audit_events is 'Trilha de auditoria das operações administrativas e solidárias.';
