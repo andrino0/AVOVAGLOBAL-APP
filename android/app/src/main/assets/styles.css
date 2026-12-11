@@ -271,3 +271,7 @@ body.app-auth-locked .brand img{
   object-fit:contain!important;
 }
 body.app-auth-locked main{min-height:calc(100vh - 76px)}
+
+
+/* AVOVA GLOBAL 1.2.1 — usuário autenticado entra direto no conteúdo do aplicativo. */
+body.app-authenticated main>#inicio{display:none!important}
