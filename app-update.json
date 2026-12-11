@@ -1,6 +1,6 @@
 {
-  "version": "1.3.4",
-  "title": "Nova atualização disponível — AVOVA GLOBAL 1.3.4",
-  "message": "A versão 1.3.4 traz ajustes no cabeçalho, no sino e no menu flutuante. Toque abaixo para baixar e atualizar o aplicativo.",
+  "version": "1.3.5",
+  "title": "Nova atualização disponível — AVOVA GLOBAL 1.3.5",
+  "message": "A versão 1.3.5 corrige o menu flutuante: ele aparece somente quando o cabeçalho sai da tela e o botão fica perfeitamente redondo.",
   "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk"
 }
