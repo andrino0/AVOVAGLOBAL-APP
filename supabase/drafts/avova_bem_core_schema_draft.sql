@@ -365,28 +365,15 @@ create policy avova_bem_storage_insert_payment_proof
 on storage.objects for insert to authenticated
 with check (
   bucket_id = 'avova-bem-private'
-  and name ~ '^payment-proofs/[0-9a-fA-F-]{36}/[0-9a-fA-F-]{36}/[A-Za-z0-9_-]{20,80}\\.(pdf|jpg|jpeg|png)
-
-commit;
-
--- IMPORTANTE PARA PROJETOS NOVOS:
--- Desde 2026-10-30, tabelas public novas não são expostas automaticamente à Data API.
--- Após revisão, habilitar explicitamente apenas o schema/tabelas necessários em
--- Project Settings > API > Data API. RLS continua obrigatório.
---
--- PENDÊNCIAS ANTES DE USAR:
--- 1) Validar este SQL em PostgreSQL 17 local (incluindo grants/policies/Storage).
--- 2) Revisar o uso de pgcrypto/gen_random_uuid conforme extensões já habilitadas.
--- 3) Criar RPCs transacionais para admin, claim/release, report/confirm e URL assinada.
--- 4) Testar quatro papéis: solicitante, voluntário aprovado, voluntário suspenso e admin.
--- 5) Testar Storage com objeto e metadados criados na ordem prevista.
-
+  and name ~ '^payment-proofs/[0-9a-fA-F-]{36}/[0-9a-fA-F-]{36}/[A-Za-z0-9_-]{20,80}\.(pdf|jpg|jpeg|png)$'
   and exists (
     select 1 from public.avova_bem_assignments a
     join public.avova_bem_volunteers v on v.user_id = a.volunteer_id
     where a.id::text = split_part(name, '/', 2)
+      and a.volunteer_id::text = split_part(name, '/', 3)
       and a.volunteer_id = (select auth.uid())
-      and v.status = 'approved' and a.status = 'active'
+      and v.status = 'approved'
+      and a.status = 'active'
   )
 );
 
