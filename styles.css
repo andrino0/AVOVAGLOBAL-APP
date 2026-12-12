@@ -148,3 +148,5 @@ footer{background:#031326;color:#C8D9E1}
   }
 }
 
+/* AVOVA: esconder botão de download quando o atributo hidden estiver ativo. */
+#updateDownloadButton[hidden]{display:none!important}
