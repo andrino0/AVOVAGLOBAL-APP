@@ -708,3 +708,16 @@ body.app-authenticated .hero{display:none!important}
  #updateNotice .primary-btn{display:inline-block!important;max-width:100%!important;margin:0!important;padding:9px 13px!important;font-size:13px!important;white-space:normal!important}
  #updateNotice>button{flex:0 0 auto!important;align-self:flex-start!important;min-width:30px!important;min-height:30px!important}
 }
+
+
+/* AVOVA GLOBAL — painel do sino ancorado ao botão no viewport Android. */
+#updateNotice:not([hidden]){
+  position:fixed!important;
+  z-index:2147483001!important;
+  margin:0!important;
+  transform:none!important;
+  box-sizing:border-box!important;
+  max-height:min(42vh,320px)!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+}
