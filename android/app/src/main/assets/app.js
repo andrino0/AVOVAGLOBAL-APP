@@ -238,3 +238,5 @@ if(updateBell&&updateNotice){
 }
 
 // AVOVA GLOBAL 1.4.0 — menu e sino sincronizados com a versão instalada.
+
+// CI trigger: validate the corrected 1.4.0 Android release pipeline.
