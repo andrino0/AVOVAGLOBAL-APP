@@ -774,25 +774,35 @@ body.app-authenticated .hero{display:none!important}
 #updateDownloadButton[hidden]{display:none!important}
 
 
-/* AVOVA GLOBAL 1.4.7 — tela de autenticação: logo integral, campos visíveis com teclado e botão de update realmente oculto. */
+/* AVOVA GLOBAL 1.4.8 — cabeçalho realmente centralizado e área de cadastro compatível com teclado Android. */
 @media(max-width:800px){
   body.app-auth-locked .topbar{
-    box-sizing:border-box!important;min-height:0!important;height:auto!important;
-    padding:12px 64px 12px 12px!important;gap:8px!important;
-    overflow:visible!important;position:relative!important;
+    box-sizing:border-box!important;width:100%!important;min-height:0!important;height:auto!important;
+    padding:22px 12px 14px!important;gap:10px!important;
+    overflow:visible!important;position:relative!important;align-items:center!important;
   }
   body.app-auth-locked .brand{
-    box-sizing:border-box!important;width:100%!important;min-height:88px!important;height:auto!important;
-    margin:0!important;padding:0 8px!important;display:flex!important;
+    box-sizing:border-box!important;display:flex!important;width:100%!important;
+    min-height:104px!important;height:auto!important;margin:0!important;padding:0!important;
     align-items:center!important;justify-content:center!important;overflow:visible!important;
   }
   body.app-auth-locked .brand img{
-    display:block!important;width:min(172px,58vw)!important;max-width:100%!important;
-    height:auto!important;max-height:88px!important;object-fit:contain!important;object-position:center!important;
+    display:block!important;width:min(190px,68vw)!important;max-width:100%!important;
+    height:auto!important;max-height:none!important;object-fit:contain!important;
+    object-position:center center!important;flex:0 1 auto!important;margin:0 auto!important;
   }
-  body.app-auth-locked #conta{scroll-margin-top:12px!important;padding-top:24px!important}
+  body.app-auth-locked #conta{
+    box-sizing:border-box!important;width:100%!important;
+    scroll-margin-top:16px!important;padding:24px 18px 42vh!important;
+  }
   body.app-auth-locked .auth-card{overflow:visible!important}
-  body.app-auth-locked .auth-form input{scroll-margin-top:18px!important;scroll-margin-bottom:260px!important}
+  body.app-auth-locked .auth-form input,
+  body.app-auth-locked .auth-form textarea,
+  body.app-auth-locked .auth-form select{
+    scroll-margin-top:24px!important;scroll-margin-bottom:32vh!important;
+  }
 }
-html{scroll-padding-bottom:280px}
+html{scroll-padding-top:16px!important;scroll-padding-bottom:34vh!important}
+body.app-auth-locked{min-height:100dvh!important}
+body.app-auth-locked main{min-height:0!important}
 #updateNotice #updateDownloadButton[hidden]{display:none!important;visibility:hidden!important}
