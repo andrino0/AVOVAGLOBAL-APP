@@ -84,7 +84,7 @@ create table public.avova_bem_assignments (
 
 create table public.avova_bem_payments (
   id uuid primary key default gen_random_uuid(),
-  assignment_id uuid not null unique references public.avova_bem_assignments(id) on delete restrict,
+  assignment_id uuid not null references public.avova_bem_assignments(id) on delete restrict,
   paid_amount numeric(12,2) not null check (paid_amount > 0),
   paid_at timestamptz not null,
   payment_reference text check (payment_reference is null or char_length(payment_reference) <= 160),
@@ -120,10 +120,18 @@ create index avova_bem_volunteers_status_idx
   on public.avova_bem_volunteers (status);
 create unique index avova_bem_one_active_assignment_per_request_idx
   on public.avova_bem_assignments (request_id) where status = 'active';
+-- Um voluntário só pode manter uma solicitação ativa por vez.
+create unique index avova_bem_one_active_assignment_per_volunteer_idx
+  on public.avova_bem_assignments (volunteer_id) where status = 'active';
 create index avova_bem_assignments_volunteer_idx
   on public.avova_bem_assignments (volunteer_id, claimed_at desc);
 create index avova_bem_payments_status_idx
   on public.avova_bem_payments (status, created_at desc);
+-- Permite nova tentativa após rejeição, mas apenas um pagamento pendente ou
+-- confirmado por atribuição. Um pagamento confirmado permanece definitivo.
+create unique index avova_bem_one_unrejected_payment_per_assignment_idx
+  on public.avova_bem_payments (assignment_id)
+  where status in ('pending_confirmation', 'confirmed');
 create index avova_bem_audit_entity_idx
   on public.avova_bem_audit_events (entity_type, entity_id, created_at desc);
 
