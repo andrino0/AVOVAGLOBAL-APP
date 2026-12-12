@@ -3,7 +3,7 @@ plugins {
     id 'com.google.gms.google-services'
 }
 
-// AVOVA GLOBAL 1.4.7 — abre o download do APK no navegador e corrige o estado do botão.
+// AVOVA GLOBAL 1.4.8 — abre o download do APK no navegador e corrige o estado do botão.
 android {
     namespace 'org.avovaglobal.app'
     compileSdk 35
@@ -12,8 +12,8 @@ android {
         applicationId 'org.avovaglobal.app'
         minSdk 23
         targetSdk 35
-        versionCode 43
-        versionName '1.4.7'
+        versionCode 44
+        versionName '1.4.8'
     }
 
     signingConfigs {
