@@ -769,3 +769,6 @@ body.app-authenticated .hero{display:none!important}
 @media(max-width:800px){
  #mainNav{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;justify-content:center!important;overflow:visible!important;white-space:normal!important}
 }
+
+/* AVOVA: esconder botão de download quando o atributo hidden estiver ativo. */
+#updateDownloadButton[hidden]{display:none!important}
