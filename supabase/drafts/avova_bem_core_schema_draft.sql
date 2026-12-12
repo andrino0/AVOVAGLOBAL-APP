@@ -247,11 +247,17 @@ using (requester_id = (select auth.uid()) and status = 'pending_review')
 with check (requester_id = (select auth.uid()) and status in ('pending_review','cancelled'));
 
 -- Documento: metadados privados; upload só após criar a solicitação pendente.
-create policy documents_select_owner_or_admin on public.avova_bem_documents
+create policy documents_select_owner_admin_or_active_volunteer on public.avova_bem_documents
 for select to authenticated
 using (
   requester_id = (select auth.uid())
   or (select auth.jwt() -> 'app_metadata' ->> 'avova_role') = 'admin'
+  or exists (
+    select 1 from public.avova_bem_assignments a
+    where a.request_id = avova_bem_documents.request_id
+      and a.volunteer_id = (select auth.uid())
+      and a.status = 'active'
+  )
 );
 create policy documents_insert_owner_pending on public.avova_bem_documents
 for insert to authenticated
