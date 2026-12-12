@@ -155,7 +155,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.4.0";
+const AVOVA_APP_VERSION="1.4.1";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -237,6 +237,6 @@ if(updateBell&&updateNotice){
   window.addEventListener("wheel",closeNotice,{passive:true});
 }
 
-// AVOVA GLOBAL 1.4.0 — menu e sino sincronizados com a versão instalada.
+// AVOVA GLOBAL 1.4.1 — botão flutuante circular acima da navegação Android.
 
 // CI trigger: validate the corrected 1.4.0 Android release pipeline.
