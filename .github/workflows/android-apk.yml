@@ -112,7 +112,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$NEW_APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$OLD_APK" | tee /tmp/avova-old-badging.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$NEW_APK" | tee /tmp/avova-new-badging.txt
-          grep -q "package: name='org.avovaglobal.app' versionCode='41' versionName='1.4.5'" /tmp/avova-old-badging.txt
+          grep -q "package: name='org.avovaglobal.app' versionCode='38' versionName='1.4.2'" /tmp/avova-old-badging.txt
           grep -q "package: name='org.avovaglobal.app' versionCode='41' versionName='1.4.5'" /tmp/avova-new-badging.txt
           OLD_CERT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$OLD_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}')"
           NEW_CERT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$NEW_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}')"
@@ -133,7 +133,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          OLD_APK="$RUNNER_TEMP/avova-1.3.7.apk"
+          OLD_APK="$RUNNER_TEMP/avova-1.4.2.apk"
           curl --fail --location --silent --show-error \
             "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.4.2/AVOVAGLOBAL.apk" \
             --output "$OLD_APK"
