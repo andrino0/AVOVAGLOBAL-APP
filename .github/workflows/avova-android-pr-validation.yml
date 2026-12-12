@@ -1,6 +1,13 @@
 name: AVOVA Android PR validation
 
 on:
+  push:
+    branches:
+      - 'fix/avova-bell-close-on-scroll'
+    paths:
+      - 'android/**'
+      - 'google-services.json'
+      - '.github/workflows/avova-android-pr-validation.yml'
   pull_request:
     paths:
       - 'android/**'
