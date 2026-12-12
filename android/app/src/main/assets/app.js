@@ -199,15 +199,15 @@ if(updateBell&&updateNotice){
     updateBell.setAttribute("aria-expanded","false");
   });
   checkAvovaUpdate();
-  // Fecha o aviso ao rolar a janela ou o documento (WebView Android).
+  // Fecha o aviso no primeiro movimento de rolagem, inclusive em áreas
+  // roláveis internas do WebView Android.
   const closeUpdateNoticeOnScroll=()=>{
-    const position=Math.max(window.scrollY||0,document.documentElement?.scrollTop||0,document.body?.scrollTop||0);
-    if(position>8&&!updateNotice.hidden){
-      updateNotice.hidden=true;
-      updateBell.setAttribute("aria-expanded","false");
-    }
+    if(updateNotice.hidden)return;
+    updateNotice.hidden=true;
+    updateBell.setAttribute("aria-expanded","false");
   };
   window.addEventListener("scroll",closeUpdateNoticeOnScroll,{passive:true});
+  document.addEventListener("scroll",closeUpdateNoticeOnScroll,{passive:true,capture:true});
   document.addEventListener("scroll",closeUpdateNoticeOnScroll,{passive:true,capture:true});
 }
 
