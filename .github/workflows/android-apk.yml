@@ -59,6 +59,7 @@ jobs:
           test "$JS_VERSION" = "1.4.0"
           test "$GRADLE_VERSION" = "$JS_VERSION"
           test "$MANIFEST_VERSION" = "$JS_VERSION"
+          test "$MANIFEST_VERSION" = "$JS_VERSION"
           grep -Fq '#floating-menu #floating-menu-toggle' android/app/src/main/assets/styles.css
           grep -Fq 'border-radius:5px!important' android/app/src/main/assets/styles.css
           grep -Fq '#mainNav{display:none!important}' android/app/src/main/assets/styles.css
