@@ -772,3 +772,27 @@ body.app-authenticated .hero{display:none!important}
 
 /* AVOVA: esconder botão de download quando o atributo hidden estiver ativo. */
 #updateDownloadButton[hidden]{display:none!important}
+
+
+/* AVOVA GLOBAL 1.4.7 — tela de autenticação: logo integral, campos visíveis com teclado e botão de update realmente oculto. */
+@media(max-width:800px){
+  body.app-auth-locked .topbar{
+    box-sizing:border-box!important;min-height:0!important;height:auto!important;
+    padding:12px 64px 12px 12px!important;gap:8px!important;
+    overflow:visible!important;position:relative!important;
+  }
+  body.app-auth-locked .brand{
+    box-sizing:border-box!important;width:100%!important;min-height:88px!important;height:auto!important;
+    margin:0!important;padding:0 8px!important;display:flex!important;
+    align-items:center!important;justify-content:center!important;overflow:visible!important;
+  }
+  body.app-auth-locked .brand img{
+    display:block!important;width:min(172px,58vw)!important;max-width:100%!important;
+    height:auto!important;max-height:88px!important;object-fit:contain!important;object-position:center!important;
+  }
+  body.app-auth-locked #conta{scroll-margin-top:12px!important;padding-top:24px!important}
+  body.app-auth-locked .auth-card{overflow:visible!important}
+  body.app-auth-locked .auth-form input{scroll-margin-top:18px!important;scroll-margin-bottom:260px!important}
+}
+html{scroll-padding-bottom:280px}
+#updateNotice #updateDownloadButton[hidden]{display:none!important;visibility:hidden!important}
