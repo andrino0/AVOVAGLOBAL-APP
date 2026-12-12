@@ -1,6 +1,9 @@
 package org.avovaglobal.app;
 
 import android.app.Activity;
+import android.app.DownloadManager;
+import android.os.Environment;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -11,6 +14,7 @@ import android.webkit.WebViewClient;
 import android.webkit.DownloadListener;
 import android.webkit.WebSettings;
 import android.view.ViewGroup;
+import android.widget.Toast;
 import android.graphics.Color;
 
 import androidx.core.graphics.Insets;
@@ -131,18 +135,26 @@ public class MainActivity extends Activity {
     }
 
     private void openExternalDownload(Uri uri) {
-        Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-        intent.addCategory(Intent.CATEGORY_BROWSABLE);
         try {
-            startActivity(intent);
-        } catch (Exception firstError) {
+            DownloadManager manager = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
+            if (manager == null) throw new IllegalStateException("Gerenciador de downloads indisponível");
+            DownloadManager.Request request = new DownloadManager.Request(uri);
+            request.setTitle("AVOVA GLOBAL — atualização");
+            request.setDescription("Baixando o instalador da versão mais recente.");
+            request.setMimeType("application/vnd.android.package-archive");
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            request.setAllowedOverMetered(true);
+            request.setAllowedOverRoaming(true);
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "AVOVAGLOBAL.apk");
+            manager.enqueue(request);
+            Toast.makeText(this, "Download iniciado. Acompanhe pelas notificações do celular.", Toast.LENGTH_LONG).show();
+        } catch (Exception downloadError) {
+            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+            intent.addCategory(Intent.CATEGORY_BROWSABLE);
             try {
-                Intent chooser = Intent.createChooser(intent, "Baixar atualização da AVOVA GLOBAL");
-                startActivity(chooser);
-            } catch (Exception secondError) {
-                android.widget.Toast.makeText(this,
-                    "Não foi possível abrir o navegador. Copie o link de download no site da AVOVA GLOBAL.",
-                    android.widget.Toast.LENGTH_LONG).show();
+                startActivity(intent);
+            } catch (Exception openError) {
+                Toast.makeText(this, "Não foi possível iniciar o download. Verifique o navegador do celular.", Toast.LENGTH_LONG).show();
             }
         }
     }
