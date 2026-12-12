@@ -155,7 +155,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.4.7";
+const AVOVA_APP_VERSION="1.4.8";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -250,43 +250,46 @@ if(updateBell&&updateNotice){
 // CI trigger: validate the corrected 1.4.0 Android release pipeline.
 
 
-// AVOVA GLOBAL 1.4.7 — acompanha o campo ativo quando o teclado Android abre.
+// AVOVA GLOBAL 1.4.8 — reposiciona o campo ativo dentro da área realmente visível acima do teclado.
 (function(){
   let activeAuthField=null;
-  let scrollPending=false;
+  let scheduled=false;
   function keepAuthFieldVisible(){
-    if(!activeAuthField || !activeAuthField.isConnected || scrollPending)return;
-    scrollPending=true;
+    if(!activeAuthField || !activeAuthField.isConnected || scheduled)return;
+    scheduled=true;
     requestAnimationFrame(()=>{
-      scrollPending=false;
+      scheduled=false;
       if(!activeAuthField || !activeAuthField.isConnected)return;
-      const rect=activeAuthField.getBoundingClientRect();
       const viewport=window.visualViewport;
-      const visibleBottom=viewport ? viewport.offsetTop+viewport.height : window.innerHeight;
       const visibleTop=viewport ? viewport.offsetTop : 0;
-      const margin=18;
-      if(rect.bottom>visibleBottom-margin || rect.top<visibleTop+margin){
-        activeAuthField.scrollIntoView({block:"center",inline:"nearest",behavior:"smooth"});
-      }
+      const visibleBottom=viewport ? viewport.offsetTop+viewport.height : window.innerHeight;
+      const rect=activeAuthField.getBoundingClientRect();
+      const margin=24;
+      let delta=0;
+      if(rect.bottom>visibleBottom-margin)delta=rect.bottom-visibleBottom+margin;
+      else if(rect.top<visibleTop+margin)delta=rect.top-visibleTop-margin;
+      if(delta!==0)window.scrollBy({top:delta,left:0,behavior:"smooth"});
+      // Segunda conferência após o WebView aplicar o recuo do teclado.
+      setTimeout(()=>{
+        if(!activeAuthField || !activeAuthField.isConnected)return;
+        const next=activeAuthField.getBoundingClientRect();
+        const bottom=window.visualViewport ? window.visualViewport.offsetTop+window.visualViewport.height : window.innerHeight;
+        if(next.bottom>bottom-margin)window.scrollBy({top:next.bottom-bottom+margin,left:0,behavior:"smooth"});
+      },180);
     });
   }
   document.addEventListener("focusin",event=>{
     const field=event.target;
-    if(!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement))return;
+    if(!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement))return;
     if(!field.closest("#signupForm,#loginForm,#updatePasswordForm"))return;
     activeAuthField=field;
-    // Reposiciona após o WebView receber o redimensionamento do teclado.
-    setTimeout(keepAuthFieldVisible,120);
-    setTimeout(keepAuthFieldVisible,360);
-    setTimeout(keepAuthFieldVisible,650);
+    [80,180,350,600,900].forEach(delay=>setTimeout(keepAuthFieldVisible,delay));
   },true);
   document.addEventListener("focusout",event=>{
-    if(event.target===activeAuthField){
-      setTimeout(()=>{if(document.activeElement!==activeAuthField)activeAuthField=null;},180);
-    }
+    if(event.target===activeAuthField)setTimeout(()=>{if(document.activeElement!==activeAuthField)activeAuthField=null;},220);
   },true);
   if(window.visualViewport){
-    window.visualViewport.addEventListener("resize",()=>setTimeout(keepAuthFieldVisible,100),{passive:true});
+    window.visualViewport.addEventListener("resize",()=>setTimeout(keepAuthFieldVisible,80),{passive:true});
     window.visualViewport.addEventListener("scroll",()=>setTimeout(keepAuthFieldVisible,80),{passive:true});
   }
 })();
