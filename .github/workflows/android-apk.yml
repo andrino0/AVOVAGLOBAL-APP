@@ -57,12 +57,12 @@ jobs:
           JS_VERSION="$(sed -n 's/.*AVOVA_APP_VERSION="\([^"]*\)".*/\1/p' android/app/src/main/assets/app.js | head -n1)"
           GRADLE_VERSION="$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" android/app/build.gradle | head -n1)"
           MANIFEST_VERSION="$(python3 -c 'import json; print(json.load(open("app-update.json"))["version"])')"
-          test "$JS_VERSION" = "1.4.6"
+          test -n "$JS_VERSION"
           test "$GRADLE_VERSION" = "$JS_VERSION"
           test "$MANIFEST_VERSION" = "$JS_VERSION"
           grep -Fq '#floating-menu #floating-menu-toggle' android/app/src/main/assets/styles.css
-          grep -Fq 'border-radius:5px!important' android/app/src/main/assets/styles.css
-          grep -Fq '#mainNav{display:none!important}' android/app/src/main/assets/styles.css
+          grep -Fq 'border-radius:50%!important' android/app/src/main/assets/styles.css
+          grep -Fq '#mainNav{display:flex!important' android/app/src/main/assets/styles.css
           echo "Versão e regras de navegação mobile conferidas: $JS_VERSION"
       - name: Restore permanent signing key
         env:
