@@ -155,7 +155,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.3.10";
+const AVOVA_APP_VERSION="1.4.0";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -189,8 +189,40 @@ async function checkAvovaUpdate(){
   }catch(error){console.warn("Não foi possível verificar atualizações do AVOVA GLOBAL.",error);}
 }
 if(updateBell&&updateNotice){
-  updateBell.addEventListener("click",()=>{updateNotice.hidden=!updateNotice.hidden;updateBell.setAttribute("aria-expanded",String(!updateNotice.hidden));if(!updateNotice.hidden){if(!avovaUpdateAvailable){if(updateNoticeTitle)updateNoticeTitle.textContent="AVOVA GLOBAL atualizado";if(updateNoticeText)updateNoticeText.textContent="Você está utilizando a versão "+AVOVA_APP_VERSION+".";if(updateDownloadButton)updateDownloadButton.hidden=true;}}});
-  closeUpdateNotice?.addEventListener("click",()=>{updateNotice.hidden=true;updateBell.setAttribute("aria-expanded","false");});
+  // O aviso é movido para o nível raiz do body para não herdar contexto de posicionamento.
+  if(updateNotice.parentElement!==document.body)document.body.appendChild(updateNotice);
+  const positionUpdateNotice=()=>{
+    if(updateNotice.hidden)return;
+    const bellRect=updateBell.getBoundingClientRect();
+    const noticeWidth=Math.min(310,window.innerWidth-24);
+    const left=Math.max(12,Math.min(bellRect.right-noticeWidth,window.innerWidth-noticeWidth-12));
+    updateNotice.style.setProperty("position","fixed","important");
+    updateNotice.style.setProperty("top",Math.max(12,bellRect.bottom+8)+"px","important");
+    updateNotice.style.setProperty("left",left+"px","important");
+    updateNotice.style.setProperty("right","auto","important");
+    updateNotice.style.setProperty("bottom","auto","important");
+    updateNotice.style.setProperty("width",noticeWidth+"px","important");
+    updateNotice.style.setProperty("max-width",noticeWidth+"px","important");
+  };
+  const closeNotice=()=>{
+    updateNotice.hidden=true;
+    updateBell.setAttribute("aria-expanded","false");
+  };
+  updateBell.addEventListener("click",()=>{
+    updateNotice.hidden=!updateNotice.hidden;
+    updateBell.setAttribute("aria-expanded",String(!updateNotice.hidden));
+    if(!updateNotice.hidden){
+      if(!avovaUpdateAvailable){
+        if(updateNoticeTitle)updateNoticeTitle.textContent="AVOVA GLOBAL atualizado";
+        if(updateNoticeText)updateNoticeText.textContent="Você está utilizando a versão "+AVOVA_APP_VERSION+".";
+        if(updateDownloadButton)updateDownloadButton.hidden=true;
+      }
+      positionUpdateNotice();
+    }
+  });
+  closeUpdateNotice?.addEventListener("click",closeNotice);
+  window.addEventListener("resize",positionUpdateNotice,{passive:true});
+  window.addEventListener("orientationchange",positionUpdateNotice,{passive:true});
   updateDownloadButton?.addEventListener("click",()=>{
     updateDownloadButton.textContent="Abrindo download...";
     updateDownloadButton.setAttribute("aria-busy","true");
@@ -199,27 +231,10 @@ if(updateBell&&updateNotice){
     updateBell.setAttribute("aria-expanded","false");
   });
   checkAvovaUpdate();
-  // Fecha o aviso ao iniciar uma rolagem real no Android/WebView ou desktop.
-  const closeUpdateNoticeOnScroll=()=>{
-    if(updateNotice.hidden)return;
-    updateNotice.hidden=true;
-    updateBell.setAttribute("aria-expanded","false");
-  };
-  let updateNoticeTouchStartY=null;
-  document.addEventListener("touchstart",event=>{
-    updateNoticeTouchStartY=event.touches?.[0]?.clientY??null;
-  },{passive:true,capture:true});
-  document.addEventListener("touchmove",event=>{
-    const currentY=event.touches?.[0]?.clientY;
-    if(updateNoticeTouchStartY!==null&&typeof currentY==="number"&&Math.abs(currentY-updateNoticeTouchStartY)>8){
-      closeUpdateNoticeOnScroll();
-      updateNoticeTouchStartY=null;
-    }
-  },{passive:true,capture:true});
-  document.addEventListener("touchend",()=>{updateNoticeTouchStartY=null;},{passive:true,capture:true});
-  window.addEventListener("scroll",closeUpdateNoticeOnScroll,{passive:true});
-  document.addEventListener("scroll",closeUpdateNoticeOnScroll,{passive:true,capture:true});
-  window.addEventListener("wheel",closeUpdateNoticeOnScroll,{passive:true});
+  // Fecha somente quando há rolagem efetiva; não confunde arrasto/toque com scroll.
+  window.addEventListener("scroll",closeNotice,{passive:true});
+  document.addEventListener("scroll",closeNotice,{passive:true,capture:true});
+  window.addEventListener("wheel",closeNotice,{passive:true});
 }
 
-// AVOVA GLOBAL 1.3.10 — menu e sino sincronizados com a versão instalada.
+// AVOVA GLOBAL 1.4.0 — menu e sino sincronizados com a versão instalada.
