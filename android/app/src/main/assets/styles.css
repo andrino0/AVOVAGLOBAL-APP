@@ -721,3 +721,45 @@ body.app-authenticated .hero{display:none!important}
   overflow-x:hidden!important;
   overflow-y:auto!important;
 }
+
+
+/* AVOVA GLOBAL 1.4.1 — botão flutuante circular e acima da barra de navegação Android. */
+@media(max-width:800px){
+  #floating-menu{
+    position:fixed!important;
+    right:12px!important;
+    bottom:calc(env(safe-area-inset-bottom,0px) + 96px)!important;
+    left:auto!important;top:auto!important;
+    z-index:2147483000!important;
+    display:none!important;
+    flex-direction:column!important;
+    align-items:flex-end!important;
+    gap:9px!important;
+    margin:0!important;padding:0!important;
+  }
+  #floating-menu.visible{display:flex!important}
+  #floating-menu #floating-menu-toggle{
+    box-sizing:border-box!important;
+    display:grid!important;place-items:center!important;
+    width:56px!important;min-width:56px!important;max-width:56px!important;
+    height:56px!important;min-height:56px!important;max-height:56px!important;
+    flex:0 0 56px!important;aspect-ratio:1/1!important;
+    margin:0!important;padding:0!important;gap:0!important;
+    border:1px solid #42C5F5!important;border-radius:50%!important;
+    background:linear-gradient(180deg,#0D3A66,#082A4D)!important;
+    color:transparent!important;font-size:0!important;line-height:1!important;
+    box-shadow:0 5px 18px #0008,inset 0 1px 0 #ffffff20!important;
+    appearance:none!important;-webkit-appearance:none!important;
+    touch-action:manipulation!important;
+  }
+  #floating-menu #floating-menu-toggle::before{
+    content:"☰"!important;display:block!important;
+    margin:0!important;padding:0!important;
+    color:#EAF4FF!important;font-size:23px!important;line-height:1!important;
+  }
+  #floating-menu #floating-menu-panel{
+    position:relative!important;
+    min-width:min(210px,calc(100vw - 24px))!important;
+    max-height:min(65vh,480px)!important;
+  }
+}
