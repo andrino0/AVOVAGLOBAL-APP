@@ -155,7 +155,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.4.5";
+const AVOVA_APP_VERSION="1.4.6";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -224,11 +224,19 @@ if(updateBell&&updateNotice){
   window.addEventListener("resize",positionUpdateNotice,{passive:true});
   window.addEventListener("orientationchange",positionUpdateNotice,{passive:true});
   updateDownloadButton?.addEventListener("click",()=>{
-    updateDownloadButton.textContent="Abrindo download...";
-    updateDownloadButton.setAttribute("aria-busy","true");
-    if(updateNoticeText)updateNoticeText.textContent="O download será aberto no navegador. Após baixar, toque no arquivo AVOVAGLOBAL.apk para instalar a atualização.";
-    updateNotice.hidden=true;
-    updateBell.setAttribute("aria-expanded","false");
+    updateDownloadButton.textContent="Abrindo navegador...";
+    updateDownloadButton.removeAttribute("aria-busy");
+    if(updateNoticeText)updateNoticeText.textContent="O navegador será aberto para baixar o APK. Quando o download terminar, toque em AVOVAGLOBAL.apk para instalar por cima da versão atual.";
+  });
+  // Ao voltar do navegador, o botão continua disponível e não fica preso em "Abrindo".
+  window.addEventListener("pageshow",()=>{
+    if(updateDownloadButton){updateDownloadButton.textContent="Baixar atualização";updateDownloadButton.removeAttribute("aria-busy");}
+  });
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="visible"&&updateDownloadButton){
+      updateDownloadButton.textContent="Baixar atualização";
+      updateDownloadButton.removeAttribute("aria-busy");
+    }
   });
   checkAvovaUpdate();
   // Fecha somente quando há rolagem efetiva; não confunde arrasto/toque com scroll.
