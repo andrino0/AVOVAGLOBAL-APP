@@ -155,7 +155,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.4.6";
+const AVOVA_APP_VERSION="1.4.7";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -248,3 +248,45 @@ if(updateBell&&updateNotice){
 // AVOVA GLOBAL 1.4.1 — botão flutuante circular acima da navegação Android.
 
 // CI trigger: validate the corrected 1.4.0 Android release pipeline.
+
+
+// AVOVA GLOBAL 1.4.7 — acompanha o campo ativo quando o teclado Android abre.
+(function(){
+  let activeAuthField=null;
+  let scrollPending=false;
+  function keepAuthFieldVisible(){
+    if(!activeAuthField || !activeAuthField.isConnected || scrollPending)return;
+    scrollPending=true;
+    requestAnimationFrame(()=>{
+      scrollPending=false;
+      if(!activeAuthField || !activeAuthField.isConnected)return;
+      const rect=activeAuthField.getBoundingClientRect();
+      const viewport=window.visualViewport;
+      const visibleBottom=viewport ? viewport.offsetTop+viewport.height : window.innerHeight;
+      const visibleTop=viewport ? viewport.offsetTop : 0;
+      const margin=18;
+      if(rect.bottom>visibleBottom-margin || rect.top<visibleTop+margin){
+        activeAuthField.scrollIntoView({block:"center",inline:"nearest",behavior:"smooth"});
+      }
+    });
+  }
+  document.addEventListener("focusin",event=>{
+    const field=event.target;
+    if(!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement))return;
+    if(!field.closest("#signupForm,#loginForm,#updatePasswordForm"))return;
+    activeAuthField=field;
+    // Reposiciona após o WebView receber o redimensionamento do teclado.
+    setTimeout(keepAuthFieldVisible,120);
+    setTimeout(keepAuthFieldVisible,360);
+    setTimeout(keepAuthFieldVisible,650);
+  },true);
+  document.addEventListener("focusout",event=>{
+    if(event.target===activeAuthField){
+      setTimeout(()=>{if(document.activeElement!==activeAuthField)activeAuthField=null;},180);
+    }
+  },true);
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize",()=>setTimeout(keepAuthFieldVisible,100),{passive:true});
+    window.visualViewport.addEventListener("scroll",()=>setTimeout(keepAuthFieldVisible,80),{passive:true});
+  }
+})();
