@@ -155,7 +155,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.3.10";
+const AVOVA_APP_VERSION="1.4.0";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -237,4 +237,4 @@ if(updateBell&&updateNotice){
   window.addEventListener("wheel",closeNotice,{passive:true});
 }
 
-// AVOVA GLOBAL 1.3.10 — menu e sino sincronizados com a versão instalada.
+// AVOVA GLOBAL 1.4.0 — menu e sino sincronizados com a versão instalada.
