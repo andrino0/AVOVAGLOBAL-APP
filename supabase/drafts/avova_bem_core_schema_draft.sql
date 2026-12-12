@@ -89,6 +89,10 @@ create table public.avova_bem_payments (
   paid_at timestamptz not null,
   payment_reference text check (payment_reference is null or char_length(payment_reference) <= 160),
   volunteer_note text check (volunteer_note is null or char_length(volunteer_note) <= 1000),
+  -- Comprovante enviado pelo voluntário; nunca é uma URL pública.
+  proof_storage_path text not null,
+  proof_mime_type text not null check (proof_mime_type in ('application/pdf','image/jpeg','image/png')),
+  proof_file_size_bytes bigint not null check (proof_file_size_bytes between 1 and 8388608),
   status text not null default 'pending_confirmation'
     check (status in ('pending_confirmation','confirmed','rejected')),
   confirmed_by uuid references auth.users(id) on delete set null,
@@ -326,16 +330,63 @@ with check (
   )
 );
 
-create policy avova_bem_storage_select_requester_admin
+create policy avova_bem_storage_select_participants
 on storage.objects for select to authenticated
 using (
   bucket_id = 'avova-bem-private'
   and (
     (select auth.jwt() -> 'app_metadata' ->> 'avova_role') = 'admin'
+    -- Solicitante: somente o documento da própria solicitação.
     or exists (
       select 1 from public.avova_bem_documents d
       where d.storage_path = name and d.requester_id = (select auth.uid())
     )
+    -- Voluntário: documento original somente enquanto sua atribuição estiver ativa.
+    or exists (
+      select 1 from public.avova_bem_documents d
+      join public.avova_bem_assignments a on a.request_id = d.request_id
+      where d.storage_path = name and a.volunteer_id = (select auth.uid())
+        and a.status = 'active'
+    )
+    -- Comprovante: solicitante da conta e voluntário responsável podem conferir.
+    or exists (
+      select 1 from public.avova_bem_payments p
+      join public.avova_bem_assignments a on a.id = p.assignment_id
+      join public.avova_bem_requests r on r.id = a.request_id
+      where p.proof_storage_path = name
+        and (r.requester_id = (select auth.uid()) or a.volunteer_id = (select auth.uid()))
+    )
+  )
+);
+
+-- O voluntário aprovado que assumiu a conta pode enviar o comprovante.
+-- Caminho: payment-proofs/<assignment_id>/<volunteer_id>/<uuid>.<ext>
+create policy avova_bem_storage_insert_payment_proof
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'avova-bem-private'
+  and name ~ '^payment-proofs/[0-9a-fA-F-]{36}/[0-9a-fA-F-]{36}/[A-Za-z0-9_-]{20,80}\\.(pdf|jpg|jpeg|png)
+
+commit;
+
+-- IMPORTANTE PARA PROJETOS NOVOS:
+-- Desde 2026-10-30, tabelas public novas não são expostas automaticamente à Data API.
+-- Após revisão, habilitar explicitamente apenas o schema/tabelas necessários em
+-- Project Settings > API > Data API. RLS continua obrigatório.
+--
+-- PENDÊNCIAS ANTES DE USAR:
+-- 1) Validar este SQL em PostgreSQL 17 local (incluindo grants/policies/Storage).
+-- 2) Revisar o uso de pgcrypto/gen_random_uuid conforme extensões já habilitadas.
+-- 3) Criar RPCs transacionais para admin, claim/release, report/confirm e URL assinada.
+-- 4) Testar quatro papéis: solicitante, voluntário aprovado, voluntário suspenso e admin.
+-- 5) Testar Storage com objeto e metadados criados na ordem prevista.
+
+  and exists (
+    select 1 from public.avova_bem_assignments a
+    join public.avova_bem_volunteers v on v.user_id = a.volunteer_id
+    where a.id::text = split_part(name, '/', 2)
+      and a.volunteer_id = (select auth.uid())
+      and v.status = 'approved' and a.status = 'active'
   )
 );
 
