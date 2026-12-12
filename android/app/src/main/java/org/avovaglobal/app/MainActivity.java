@@ -55,7 +55,9 @@ public class MainActivity extends Activity {
         ));
         ViewCompat.setOnApplyWindowInsetsListener(webView, (view, windowInsets) -> {
             Insets safeInsets = windowInsets.getInsets(
-                WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                WindowInsetsCompat.Type.systemBars()
+                    | WindowInsetsCompat.Type.displayCutout()
+                    | WindowInsetsCompat.Type.ime()
             );
             view.setPadding(safeInsets.left, safeInsets.top, safeInsets.right, safeInsets.bottom);
             return WindowInsetsCompat.CONSUMED;
