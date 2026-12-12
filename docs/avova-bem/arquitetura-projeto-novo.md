@@ -34,7 +34,8 @@
 
 ## Restrições importantes
 
-- Índice único parcial impede duas atribuições ativas para a mesma solicitação e limita cada voluntário a uma atribuição ativa.
+- Índices únicos parciais impedem duas atribuições ativas para a mesma solicitação e limitam cada voluntário a uma atribuição ativa.
+- Pagamentos permitem uma nova tentativa após rejeição, mas impedem dois pagamentos pendentes/confirmados para a mesma atribuição; um pagamento confirmado é definitivo.
 - Valores e tamanhos de arquivo são validados no banco.
 - Grants por coluna impedem que o navegador edite campos de moderação ou de auditoria.
 - RLS habilitado em todas as tabelas próprias; acesso negado por padrão.
@@ -43,7 +44,7 @@
 
 ## Fases de implementação
 
-1. **Base de dados:** revisar e validar o rascunho SQL em PostgreSQL 17 local; só depois converter em migration usando `supabase migration new avova_bem_core_schema`.
+1. **Base de dados:** revisar e validar o rascunho SQL em PostgreSQL 17 local; verificar os índices parciais de atribuição/pagamento, as grants e as policies; só depois converter em migration usando `supabase migration new avova_bem_core_schema`.
 2. **RPCs privilegiadas:** publicar, assumir, liberar, reportar, confirmar/rejeitar pagamento, auditoria e emissão de URL assinada. Cada RPC terá validação de `auth.uid()`, checagem de papel/estado, locks transacionais e grants mínimos.
 3. **Auth:** configurar confirmação de e-mail, recuperação de senha, URLs de retorno e atribuição administrativa pelo painel seguro.
 4. **Testes:** solicitante, voluntário aprovado, voluntário suspenso e administrador; testar acesso cruzado, upload/download, concorrência e transições inválidas.
