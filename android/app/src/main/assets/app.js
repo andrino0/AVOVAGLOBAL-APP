@@ -199,16 +199,27 @@ if(updateBell&&updateNotice){
     updateBell.setAttribute("aria-expanded","false");
   });
   checkAvovaUpdate();
-  // Fecha o aviso ao rolar a janela ou o documento (WebView Android).
+  // Fecha o aviso ao iniciar uma rolagem real no Android/WebView ou desktop.
   const closeUpdateNoticeOnScroll=()=>{
-    const position=Math.max(window.scrollY||0,document.documentElement?.scrollTop||0,document.body?.scrollTop||0);
-    if(position>8&&!updateNotice.hidden){
-      updateNotice.hidden=true;
-      updateBell.setAttribute("aria-expanded","false");
-    }
+    if(updateNotice.hidden)return;
+    updateNotice.hidden=true;
+    updateBell.setAttribute("aria-expanded","false");
   };
+  let updateNoticeTouchStartY=null;
+  document.addEventListener("touchstart",event=>{
+    updateNoticeTouchStartY=event.touches?.[0]?.clientY??null;
+  },{passive:true,capture:true});
+  document.addEventListener("touchmove",event=>{
+    const currentY=event.touches?.[0]?.clientY;
+    if(updateNoticeTouchStartY!==null&&typeof currentY==="number"&&Math.abs(currentY-updateNoticeTouchStartY)>8){
+      closeUpdateNoticeOnScroll();
+      updateNoticeTouchStartY=null;
+    }
+  },{passive:true,capture:true});
+  document.addEventListener("touchend",()=>{updateNoticeTouchStartY=null;},{passive:true,capture:true});
   window.addEventListener("scroll",closeUpdateNoticeOnScroll,{passive:true});
   document.addEventListener("scroll",closeUpdateNoticeOnScroll,{passive:true,capture:true});
+  window.addEventListener("wheel",closeUpdateNoticeOnScroll,{passive:true});
 }
 
 // AVOVA GLOBAL 1.3.10 — menu e sino sincronizados com a versão instalada.
