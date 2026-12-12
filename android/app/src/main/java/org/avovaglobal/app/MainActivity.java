@@ -135,6 +135,19 @@ public class MainActivity extends Activity {
     }
 
     private void openExternalDownload(Uri uri) {
+        // Abra o link no navegador primeiro: o GitHub precisa concluir seus
+        // redirecionamentos antes de entregar o APK. Isso evita download preso
+        // no WebView/DownloadManager sem feedback visível.
+        Intent browserIntent = new Intent(Intent.ACTION_VIEW, uri);
+        browserIntent.addCategory(Intent.CATEGORY_BROWSABLE);
+        try {
+            startActivity(browserIntent);
+            Toast.makeText(this, "Abrindo o navegador para baixar o AVOVA GLOBAL. Ao terminar, toque no APK para atualizar.", Toast.LENGTH_LONG).show();
+            return;
+        } catch (Exception browserError) {
+            // Sem navegador disponível: tenta o gerenciador nativo como alternativa.
+        }
+
         try {
             DownloadManager manager = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
             if (manager == null) throw new IllegalStateException("Gerenciador de downloads indisponível");
@@ -149,13 +162,7 @@ public class MainActivity extends Activity {
             manager.enqueue(request);
             Toast.makeText(this, "Download iniciado. Acompanhe pelas notificações do celular.", Toast.LENGTH_LONG).show();
         } catch (Exception downloadError) {
-            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-            intent.addCategory(Intent.CATEGORY_BROWSABLE);
-            try {
-                startActivity(intent);
-            } catch (Exception openError) {
-                Toast.makeText(this, "Não foi possível iniciar o download. Verifique o navegador do celular.", Toast.LENGTH_LONG).show();
-            }
+            Toast.makeText(this, "Não foi possível abrir o navegador nem iniciar o download. Verifique a conexão e tente novamente.", Toast.LENGTH_LONG).show();
         }
     }
 
