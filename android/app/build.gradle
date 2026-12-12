@@ -3,7 +3,7 @@ plugins {
     id 'com.google.gms.google-services'
 }
 
-// AVOVA GLOBAL 1.4.0 — navegação mobile corrigida e teste de atualização por cima.
+// AVOVA GLOBAL 1.4.2 — correção do download de atualização no Android.
 android {
     namespace 'org.avovaglobal.app'
     compileSdk 35
@@ -12,8 +12,8 @@ android {
         applicationId 'org.avovaglobal.app'
         minSdk 23
         targetSdk 35
-        versionCode 37
-        versionName '1.4.1'
+        versionCode 38
+        versionName '1.4.2'
     }
 
     signingConfigs {
