@@ -763,3 +763,9 @@ body.app-authenticated .hero{display:none!important}
     max-height:min(65vh,480px)!important;
   }
 }
+
+
+/* AVOVA GLOBAL 1.4.6 — manter menu superior visível; menu flutuante só assume após a rolagem do cabeçalho. */
+@media(max-width:800px){
+ #mainNav{display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;justify-content:center!important;overflow:visible!important;white-space:normal!important}
+}
