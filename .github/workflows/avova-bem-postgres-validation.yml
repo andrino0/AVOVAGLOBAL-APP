@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "supabase/drafts/avova_bem_core_schema_draft.sql"
+      - "supabase/tests/avova_bem_rls_smoke.sql"
       - ".github/workflows/avova-bem-postgres-validation.yml"
   push:
     branches:
@@ -147,3 +148,7 @@ jobs:
 
           select 'PASS: PostgreSQL 17 schema, RLS, policies and private bucket verified' as result;
           SQL
+
+
+      - name: Run isolated RLS access tests for four user roles
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/avova_bem_rls_smoke.sql
