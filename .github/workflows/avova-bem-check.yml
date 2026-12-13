@@ -4,9 +4,11 @@ on:
   pull_request:
     branches:
       - feature/avova-bem-pagamento-solidario
+      - fix/avova-bem-secure-flow
   push:
     branches:
       - fix/avova-bem-secure-flow
+      - fix/avova-bem-hardening
 
 jobs:
   static-check:
@@ -21,7 +23,22 @@ jobs:
         with:
           node-version: 22
       - name: Verificar sintaxe JavaScript
-        run: node --check bem.js
+        run: |
+          node --check bem.js
+          node --check android/app/src/main/assets/bem.js
+      - name: Conferir sincronização do JavaScript Android
+        run: cmp -s bem.js android/app/src/main/assets/bem.js
+      - name: Conferir elementos do fluxo AVOVA Bem no Android
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          html = Path("android/app/src/main/assets/index.html").read_text()
+          required = ["bemVolunteerSignup", "bemAvailableList", "bemVolunteerMessage", "bemAdminPanel", "bemAdminVolunteersList", "bemAdminRequestsList", "bemAdminPaymentsList"]
+          missing = [item for item in required if f'id="{item}"' not in html]
+          if missing:
+              raise SystemExit("Elementos ausentes no HTML Android: " + ", ".join(missing))
+          print("Painéis de voluntariado e administração presentes no Android.")
+          PY
       - name: Verificar diferenças e espaços
         run: git diff --check ${{ github.event.pull_request.base.sha || github.event.before }} ${{ github.sha }}
       - name: Verificar delimitadores da migration
@@ -35,5 +52,9 @@ jobs:
                   raise SystemExit(f"Delimitador SQL sem par: {tag} ({count})")
           if "as $\n" in sql or "\n$;" in sql:
               raise SystemExit("Delimitador SQL incompleto detectado")
-          print("Delimitadores SQL balanceados.")
+          if "Math.random()" in Path("bem.js").read_text() or "Date.now()" in Path("bem.js").read_text():
+              raise SystemExit("Identificador inseguro detectado no JavaScript.")
+          if "avova_bem_document_path_owner_check" not in sql:
+              raise SystemExit("Constraint de caminho privado ausente.")
+          print("Delimitadores SQL balanceados e verificações AVOVA Bem concluídas.")
           PY
