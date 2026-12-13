@@ -46,9 +46,10 @@
       const kind = item.utility_type === "agua" ? "Água" : "Energia elétrica";
       const amount = Number(item.amount).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
       const due = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+      const paymentButton = item.status === "claimed" ? '<p><button type="button" data-report-paid="' + escapeText(item.id) + '">Informar que paguei esta conta</button></p>' : "";
       return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
-        escapeText(item.city) + " · Vencimento: " + due + " · " + (item.status === "paid" ? "Pagamento registrado" : "Aguardando pagamento") +
-        "</p>" + documentLink + "</div></article>";
+        escapeText(item.city) + " · Vencimento: " + due + " · " + (item.status === "paid" ? "Pagamento informado pelo voluntário" : "Aguardando pagamento") +
+        "</p>" + documentLink + paymentButton + "</div></article>";
     }));
     return cards.join("");
   }
@@ -176,6 +177,24 @@
       } else show(raw, "error");
     } finally {
       submit.disabled = false;
+    }
+  });
+  document.getElementById("bemClaimedRequests")?.addEventListener("click", async event => {
+    const button = event.target.closest("[data-report-paid]");
+    if (!button) return;
+    if (!confirm("Confirma que você pagou esta conta diretamente à concessionária?")) return;
+    button.disabled = true;
+    try {
+      const { data, error } = await supabaseClient.from(requestsTable)
+        .update({status:"paid",paid_at:new Date().toISOString(),updated_at:new Date().toISOString()})
+        .eq("id",button.dataset.reportPaid).eq("status","claimed").select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("Não foi possível registrar. Atualize a tela e confira o status da conta.");
+      show("Pagamento informado! O solicitante verá a atualização na área Minhas solicitações.", "success");
+      await load();
+    } catch (error) {
+      show(error.message || String(error), "error");
+      button.disabled = false;
     }
   });
   document.getElementById("bemAdminPanel")?.addEventListener("click", async event => {
