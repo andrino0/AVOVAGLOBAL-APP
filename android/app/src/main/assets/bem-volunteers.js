@@ -110,6 +110,16 @@
     try {
       const user = await getUser();
       if (!user) {
+        const adminPanel = document.getElementById("bemAdminPanel");
+        if (adminPanel) {
+          adminPanel.hidden = true;
+          const volunteerBox = document.getElementById("bemAdminVolunteers");
+          const requestsBox = document.getElementById("bemAdminRequests");
+          if (volunteerBox) volunteerBox.replaceChildren();
+          if (requestsBox) requestsBox.replaceChildren();
+        }
+        const claimedContainer = document.getElementById("bemClaimedRequests");
+        if (claimedContainer) claimedContainer.innerHTML = "<p>Entre na sua conta para consultar suas contas assumidas.</p>";
         status.textContent = "Entre na sua conta AVOVA para consultar seu cadastro.";
         if (available) available.textContent = "Entre com seu login de voluntário para ver oportunidades.";
         return;
