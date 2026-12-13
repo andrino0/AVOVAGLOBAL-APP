@@ -259,6 +259,31 @@
     await loadMyAssignments();
   }
 
+    // Atalho principal: abre diretamente a lista de contas aprovadas para pagamento.
+  const payAvailableButton = document.getElementById("bemPayAvailableButton");
+  const requestPanel = document.getElementById("solicitar-ajuda-conta");
+  const opportunitiesPanel = document.querySelector(".bem-opportunities");
+  if (payAvailableButton) {
+    payAvailableButton.addEventListener("click", async () => {
+      payAvailableButton.disabled = true;
+      try {
+        const user = await currentUser();
+        if (!user) {
+          showVolunteerMessage("Entre na sua conta AVOVA para consultar e assumir uma conta disponível.", "error");
+          document.getElementById("conta")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+        if (requestPanel) requestPanel.open = true;
+        opportunitiesPanel?.scrollIntoView({ behavior: "smooth", block: "start" });
+        await refreshVolunteerArea();
+      } catch (error) {
+        showVolunteerMessage(String(error?.message || "Não foi possível carregar as contas disponíveis."), "error");
+      } finally {
+        payAvailableButton.disabled = false;
+      }
+    });
+  }
+
   const adminPanel = document.getElementById("bemAdminPanel");
   const adminVolunteersList = document.getElementById("bemAdminVolunteersList");
   const adminRequestsList = document.getElementById("bemAdminRequestsList");
