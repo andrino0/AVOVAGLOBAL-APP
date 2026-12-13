@@ -113,6 +113,7 @@
         if (available) available.textContent = "Entre com seu login de voluntário para ver oportunidades.";
         return;
       }
+      await loadAdminPanel(user);
       const { data, error } = await supabaseClient.from(table)
         .select("city,status,created_at").eq("user_id", user.id)
         .order("created_at", { ascending: false }).limit(1);
@@ -123,7 +124,6 @@
         return;
       }
       const item = data[0];
-      await loadAdminPanel(user);
       status.textContent = (labels[item.status] || item.status) + " · " + item.city;
       if (item.status === "approved") {
         await loadAvailable();
