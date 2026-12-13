@@ -11,8 +11,8 @@
   const statusLabels = {
     pending_review: "Aguardando análise",
     available: "Disponível para voluntários",
-    claimed: "Voluntário em contato",
-    paid: "Conta paga",
+    claimed: "Conta assumida por voluntário",
+    paid: "Pagamento informado pelo voluntário",
     rejected: "Não aprovada",
     cancelled: "Cancelada"
   };
