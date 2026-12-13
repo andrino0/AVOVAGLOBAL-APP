@@ -26,6 +26,7 @@ concurrency:
 
 jobs:
   release:
+    if: false # Publicação temporariamente bloqueada até concluir AVOVA Bem e versionar 1.5.1.
     runs-on: ubuntu-22.04
     steps:
       - name: Checkout
