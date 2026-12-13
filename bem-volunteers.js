@@ -1,39 +1,116 @@
-// AVOVA Bem — cadastro privado de voluntários que desejam pagar contas diretamente à concessionária.
+// AVOVA Bem — cadastro, consulta de oportunidades e reserva de contas por voluntários aprovados.
 (() => {
   const form = document.getElementById("bemVolunteerForm");
   if (!form) return;
   const message = document.getElementById("bemVolunteerMessage");
   const status = document.getElementById("bemVolunteerStatus");
+  const available = document.getElementById("bemAvailableRequests");
   const submit = form.querySelector('button[type="submit"]');
   const table = "avova_bem_volunteers";
-  const labels = { pending_review: "Cadastro recebido — aguardando análise", approved: "Cadastro aprovado", paused: "Cadastro pausado" };
+  const requestsTable = "avova_bem_requests";
+  const labels = {
+    pending_review: "Cadastro recebido — aguardando análise",
+    approved: "Cadastro aprovado",
+    paused: "Cadastro pausado"
+  };
   function show(text, type = "info") {
     message.textContent = text;
     message.className = "auth-message " + type;
+  }
+  function escapeText(value) {
+    return String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  }
+  async function getUser() {
+    const { data, error } = await supabaseClient.auth.getUser();
+    if (error) throw error;
+    return data.user || null;
+  }
+  async function loadClaimed(user) {
+    const { data, error } = await supabaseClient.from(requestsTable)
+      .select("id,utility_type,amount,due_date,city,status,document_path")
+      .eq("claimed_by", user.id).in("status", ["claimed","paid"])
+      .order("claimed_at", { ascending: false });
+    if (error) throw error;
+    if (!data?.length) return "<p>Você ainda não assumiu nenhuma conta.</p>";
+    const cards = await Promise.all(data.map(async item => {
+      let documentLink = "";
+      if (item.document_path) {
+        const { data: signed, error: signedError } = await supabaseClient.storage
+          .from("avova-bem-private").createSignedUrl(item.document_path, 600);
+        if (!signedError && signed?.signedUrl) {
+          documentLink = '<p><a href="' + escapeText(signed.signedUrl) + '" target="_blank" rel="noopener">Abrir conta (link privado por 10 minutos)</a></p>';
+        } else {
+          documentLink = "<p>Documento reservado; não foi possível gerar o link agora.</p>";
+        }
+      }
+      const kind = item.utility_type === "agua" ? "Água" : "Energia elétrica";
+      const amount = Number(item.amount).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
+      const due = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+      return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
+        escapeText(item.city) + " · Vencimento: " + due + " · " + (item.status === "paid" ? "Pagamento registrado" : "Aguardando pagamento") +
+        "</p>" + documentLink + "</div></article>";
+    }));
+    return cards.join("");
+  }
+  async function loadAvailable() {
+    if (!available) return;
+    const { data, error } = await supabaseClient.from(requestsTable)
+      .select("id,utility_type,amount,due_date,city")
+      .eq("status", "available").is("claimed_by", null)
+      .order("created_at", { ascending: true });
+    if (error) {
+      available.textContent = "Não foi possível carregar as contas disponíveis.";
+      return;
+    }
+    if (!data?.length) {
+      available.innerHTML = "<p>No momento, não há contas liberadas para voluntários.</p>";
+      return;
+    }
+    available.innerHTML = data.map(item => {
+      const kind = item.utility_type === "agua" ? "Água" : "Energia elétrica";
+      const amount = Number(item.amount).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
+      const due = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+      return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
+        escapeText(item.city) + " · Vencimento: " + due +
+        '</p><button type="button" data-claim-request="' + escapeText(item.id) + '">Quero assumir esta conta</button></div></article>';
+    }).join("");
   }
   async function load() {
     if (typeof supabaseClient === "undefined" || !supabaseClient) {
       status.textContent = "O serviço de cadastro não está disponível.";
       return;
     }
-    const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
-    if (authError || !user) {
-      status.textContent = "Entre na sua conta AVOVA para consultar seu cadastro.";
-      return;
+    try {
+      const user = await getUser();
+      if (!user) {
+        status.textContent = "Entre na sua conta AVOVA para consultar seu cadastro.";
+        if (available) available.textContent = "Entre com seu login de voluntário para ver oportunidades.";
+        return;
+      }
+      const { data, error } = await supabaseClient.from(table)
+        .select("city,status,created_at").eq("user_id", user.id)
+        .order("created_at", { ascending: false }).limit(1);
+      if (error) throw error;
+      if (!data?.length) {
+        status.textContent = "Você ainda não possui cadastro de voluntário.";
+        if (available) available.textContent = "Cadastre-se e aguarde a aprovação para visualizar contas disponíveis.";
+        return;
+      }
+      const item = data[0];
+      status.textContent = (labels[item.status] || item.status) + " · " + item.city;
+      if (item.status === "approved") {
+        await loadAvailable();
+        const claimedHtml = await loadClaimed(user);
+        const claimedContainer = document.getElementById("bemClaimedRequests");
+        if (claimedContainer) claimedContainer.innerHTML = claimedHtml;
+      } else if (available) {
+        available.textContent = item.status === "paused"
+          ? "Seu cadastro está pausado. Entre em contato com a equipe AVOVA."
+          : "Seu cadastro será analisado pela equipe. As oportunidades aparecem aqui após a aprovação.";
+      }
+    } catch (error) {
+      status.textContent = "Não foi possível consultar seu cadastro: " + (error.message || error);
     }
-    const { data, error } = await supabaseClient.from(table)
-      .select("city,status,created_at").eq("user_id", user.id)
-      .order("created_at", { ascending: false }).limit(1);
-    if (error) {
-      status.textContent = "A estrutura de voluntários ainda precisa ser ativada no Supabase.";
-      return;
-    }
-    if (!data?.length) {
-      status.textContent = "Você ainda não possui cadastro de voluntário.";
-      return;
-    }
-    const item = data[0];
-    status.textContent = (labels[item.status] || item.status) + " · " + item.city;
   }
   form.addEventListener("submit", async event => {
     event.preventDefault();
@@ -44,9 +121,11 @@
     submit.disabled = true;
     show("Enviando seu cadastro...");
     try {
-      const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
-      if (authError) throw authError;
+      const user = await getUser();
       if (!user) throw new Error("Entre com seu login AVOVA antes de se cadastrar.");
+      if (!document.getElementById("bemVolunteerConsent").checked) {
+        throw new Error("Confirme que deseja participar voluntariamente.");
+      }
       const city = document.getElementById("bemVolunteerCity").value.trim();
       const phone = document.getElementById("bemVolunteerPhone").value.trim();
       const details = document.getElementById("bemVolunteerDetails").value.trim();
@@ -61,19 +140,42 @@
       });
       if (error) throw error;
       form.reset();
-      show("Cadastro recebido! Obrigado por querer ajudar. Aguarde a análise da equipe AVOVA.", "success");
+      show("Cadastro recebido! Aguarde a análise da equipe AVOVA.", "success");
       await load();
     } catch (error) {
       const raw = String(error?.message || error);
       if (/avova_bem_volunteers|schema cache|does not exist/i.test(raw)) {
-        show("A tela está preparada, mas a tabela de voluntários ainda precisa ser aplicada no Supabase. Nenhum cadastro foi enviado.", "error");
+        show("A estrutura de voluntários ainda precisa ser aplicada no Supabase. Nenhum cadastro foi enviado.", "error");
       } else show(raw, "error");
     } finally {
       submit.disabled = false;
     }
   });
+  available?.addEventListener("click", async event => {
+    const button = event.target.closest("[data-claim-request]");
+    if (!button) return;
+    button.disabled = true;
+    show("Reservando a conta para você...");
+    try {
+      const user = await getUser();
+      if (!user) throw new Error("Sua sessão expirou. Entre novamente.");
+      const { data, error } = await supabaseClient.from(requestsTable)
+        .update({status:"claimed",claimed_by:user.id,claimed_at:new Date().toISOString(),updated_at:new Date().toISOString()})
+        .eq("id", button.dataset.claimRequest).eq("status","available").is("claimed_by",null)
+        .select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("Outra pessoa acabou de assumir esta conta. Atualize a lista.");
+      show("Conta reservada para você. Abra o documento na área 'Contas que assumi' e faça o pagamento diretamente à concessionária.", "success");
+      await load();
+    } catch (error) {
+      show(error.message || String(error), "error");
+      await loadAvailable();
+    } finally {
+      button.disabled = false;
+    }
+  });
   if (typeof supabaseClient !== "undefined" && supabaseClient) {
-    supabaseClient.auth.onAuthStateChange(() => load());
+    supabaseClient.auth.onAuthStateChange(() => { load(); });
     load();
   }
 })();
