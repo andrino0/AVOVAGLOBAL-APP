@@ -113,7 +113,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$OLD_APK" | tee /tmp/avova-old-badging.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$NEW_APK" | tee /tmp/avova-new-badging.txt
           grep -q "package: name='org.avovaglobal.app' versionCode='38' versionName='1.4.2'" /tmp/avova-old-badging.txt
-          grep -q "package: name='org.avovaglobal.app' versionCode='45' versionName='1.5.0'" /tmp/avova-new-badging.txt
+          grep -q "package: name='org.avovaglobal.app' versionCode='46' versionName='1.5.0'" /tmp/avova-new-badging.txt
           OLD_CERT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$OLD_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}')"
           NEW_CERT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$NEW_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}')"
           test -n "$OLD_CERT"
