@@ -26,3 +26,11 @@ drop policy if exists "AVOVA Bem voluntário: cria próprio cadastro" on public.
 create policy "AVOVA Bem voluntário: cria próprio cadastro"
   on public.avova_bem_volunteers for insert to authenticated
   with check ((select auth.uid()) = user_id and status = 'pending_review');
+
+-- Revisão administrativa: somente papel confiável em app_metadata pode consultar e aprovar voluntários.
+grant update (status, updated_at) on public.avova_bem_volunteers to authenticated;
+drop policy if exists "AVOVA Bem voluntário: administração revisa cadastros" on public.avova_bem_volunteers;
+create policy "AVOVA Bem voluntário: administração revisa cadastros"
+  on public.avova_bem_volunteers for all to authenticated
+  using ((select auth.jwt()->'app_metadata'->>'role') = 'admin')
+  with check ((select auth.jwt()->'app_metadata'->>'role') = 'admin');
