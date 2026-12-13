@@ -12,6 +12,9 @@ create table if not exists public.avova_bem_volunteers (
 );
 create index if not exists avova_bem_volunteers_user_created_idx
   on public.avova_bem_volunteers (user_id, created_at desc);
+create unique index if not exists avova_bem_volunteers_one_active_per_user_idx
+  on public.avova_bem_volunteers (user_id)
+  where status in ('pending_review','approved');
 alter table public.avova_bem_volunteers enable row level security;
 revoke all on table public.avova_bem_volunteers from anon, public;
 grant select, insert on table public.avova_bem_volunteers to authenticated;
