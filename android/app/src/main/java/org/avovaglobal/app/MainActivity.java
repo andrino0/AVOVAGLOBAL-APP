@@ -76,8 +76,17 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
                 Uri uri = request.getUrl();
+                String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
                 String host = uri.getHost();
                 String path = uri.getPath() == null ? "" : uri.getPath();
+                if ("mailto".equals(scheme)) {
+                    openExternalMail(uri);
+                    return true;
+                }
+                if ("tel".equals(scheme)) {
+                    openExternalIntent(new Intent(Intent.ACTION_DIAL, uri));
+                    return true;
+                }
                 if ("appassets.androidplatform.net".equals(host)) return false;
                 if (path.endsWith(".apk") || path.contains("/releases/latest/download/AVOVAGLOBAL.apk")) {
                     openExternalDownload(uri);
@@ -89,7 +98,16 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, String url) {
                 Uri uri = Uri.parse(url);
+                String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
                 String path = uri.getPath() == null ? "" : uri.getPath();
+                if ("mailto".equals(scheme)) {
+                    openExternalMail(uri);
+                    return true;
+                }
+                if ("tel".equals(scheme)) {
+                    openExternalIntent(new Intent(Intent.ACTION_DIAL, uri));
+                    return true;
+                }
                 if (path.endsWith(".apk") || path.contains("/releases/latest/download/AVOVAGLOBAL.apk")) {
                     openExternalDownload(uri);
                     return true;
@@ -133,6 +151,24 @@ public class MainActivity extends Activity {
             webView.loadUrl("https://appassets.androidplatform.net/assets/index.html");
         } else {
             webView.restoreState(savedInstanceState);
+        }
+    }
+
+    private void openExternalIntent(Intent intent) {
+        intent.addCategory(Intent.CATEGORY_BROWSABLE);
+        try {
+            startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(this, "Não há aplicativo compatível disponível para abrir este link.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openExternalMail(Uri uri) {
+        Intent emailIntent = new Intent(Intent.ACTION_SENDTO, uri);
+        try {
+            startActivity(Intent.createChooser(emailIntent, "Enviar e-mail"));
+        } catch (Exception e) {
+            Toast.makeText(this, "Não foi encontrado um aplicativo de e-mail configurado neste aparelho.", Toast.LENGTH_LONG).show();
         }
     }
 
