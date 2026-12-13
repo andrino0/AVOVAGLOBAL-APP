@@ -50,6 +50,7 @@ create policy "AVOVA Bem: administrador gerencia solicitações"
   with check ((select auth.jwt()->'app_metadata'->>'role') = 'admin');
 
 grant select on public.avova_bem_requests to authenticated;
+revoke update on public.avova_bem_requests from authenticated;
 grant update (status, updated_at, claimed_by, claimed_at, payment_reference, payment_proof_path, paid_at)
   on public.avova_bem_requests to authenticated;
 
