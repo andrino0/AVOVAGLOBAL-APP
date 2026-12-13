@@ -155,7 +155,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.4.9";
+const AVOVA_APP_VERSION="1.5.0";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -181,10 +181,16 @@ async function checkAvovaUpdate(){
     }
     avovaUpdateAvailable=comparison>0;
     if(updateBellDot)updateBellDot.hidden=!avovaUpdateAvailable;
+    if(updateDownloadButton){
+      updateDownloadButton.hidden=!avovaUpdateAvailable;
+      if(avovaUpdateAvailable)updateDownloadButton.href=update.apk_url||"https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk";
+    }
     if(avovaUpdateAvailable){
       if(updateNoticeTitle)updateNoticeTitle.textContent=update.title||"Atualização do AVOVA GLOBAL";
       if(updateNoticeText)updateNoticeText.textContent=update.message||"Uma nova versão do aplicativo está disponível.";
-      if(updateDownloadButton){updateDownloadButton.href=update.apk_url||"https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk";updateDownloadButton.hidden=false;}
+    }else{
+      if(updateNoticeTitle)updateNoticeTitle.textContent="AVOVA GLOBAL atualizado";
+      if(updateNoticeText)updateNoticeText.textContent="Você está utilizando a versão "+AVOVA_APP_VERSION+".";
     }
   }catch(error){console.warn("Não foi possível verificar atualizações do AVOVA GLOBAL.",error);}
 }
