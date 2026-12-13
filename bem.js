@@ -259,25 +259,42 @@
     await loadMyAssignments();
   }
 
-    // Atalho principal: abre diretamente a lista de contas aprovadas para pagamento.
+    // Exibe somente as contas aprovadas e ainda abertas para pagamento.
   const payAvailableButton = document.getElementById("bemPayAvailableButton");
-  const requestPanel = document.getElementById("solicitar-ajuda-conta");
-  const opportunitiesPanel = document.querySelector(".bem-opportunities");
-  if (payAvailableButton) {
+  const payAvailablePanel = document.getElementById("bemPayAvailablePanel");
+  const payAvailableList = document.getElementById("bemPayAvailableList");
+  if (payAvailableButton && payAvailablePanel && payAvailableList) {
     payAvailableButton.addEventListener("click", async () => {
       payAvailableButton.disabled = true;
+      payAvailablePanel.hidden = false;
+      payAvailableList.textContent = "Carregando contas disponíveis...";
+      payAvailablePanel.scrollIntoView({ behavior: "smooth", block: "start" });
       try {
         const user = await currentUser();
         if (!user) {
-          showVolunteerMessage("Entre na sua conta AVOVA para consultar e assumir uma conta disponível.", "error");
-          document.getElementById("conta")?.scrollIntoView({ behavior: "smooth", block: "start" });
+          payAvailableList.textContent = "Entre na sua conta AVOVA para visualizar as contas disponíveis.";
           return;
         }
-        if (requestPanel) requestPanel.open = true;
-        opportunitiesPanel?.scrollIntoView({ behavior: "smooth", block: "start" });
-        await refreshVolunteerArea();
+        const { data, error } = await supabaseClient.from("avova_bem_opportunities")
+          .select("request_id,utility_type,amount,due_date,city")
+          .eq("status", "available")
+          .order("created_at", { ascending: true });
+        if (error) {
+          payAvailableList.textContent = "As contas disponíveis são exibidas para voluntários aprovados. Se seu cadastro já foi aprovado, entre novamente na sua conta.";
+          return;
+        }
+        if (!data?.length) {
+          payAvailableList.textContent = "Não há contas em aberto para pagamento neste momento.";
+          return;
+        }
+        payAvailableList.innerHTML = data.map(item => {
+          const kind = item.utility_type === "agua" ? "Água" : "Energia elétrica";
+          const date = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+          return '<article class="bem-open-bill"><strong>' + kind + ' · ' + money(item.amount) +
+            '</strong><p>' + escapeText(item.city) + ' · Vencimento: ' + date + '</p></article>';
+        }).join("");
       } catch (error) {
-        showVolunteerMessage(String(error?.message || "Não foi possível carregar as contas disponíveis."), "error");
+        payAvailableList.textContent = String(error?.message || "Não foi possível carregar as contas disponíveis.");
       } finally {
         payAvailableButton.disabled = false;
       }
