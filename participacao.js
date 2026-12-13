@@ -14,7 +14,7 @@
     if(typeof supabaseClient==="undefined"||!supabaseClient){list.textContent="O serviço de cadastro não está disponível.";return;}
     const {data:{user}}=await supabaseClient.auth.getUser();
     if(!user){list.textContent="Entre na sua conta para consultar seus registros.";return;}
-    const {data,error}=await supabaseClient.from("avova_participations").select("id,module,participation_type,city,status,created_at").order("created_at",{ascending:false});
+    const {data,error}=await supabaseClient.from("avova_participations").select("id,module,participation_type,city,status,created_at").eq("user_id",user.id).order("created_at",{ascending:false});
     if(error){list.textContent="A estrutura de participação ainda precisa ser ativada no banco de dados. Nenhum cadastro foi enviado.";return;}
     if(!data?.length){list.textContent="Você ainda não possui participações cadastradas.";return;}
     list.innerHTML=data.map(item=>'<div class="bem-request-item"><div><strong>'+escapeHtml(moduleNames[item.module]||item.module)+' · '+escapeHtml(typeNames[item.participation_type]||item.participation_type)+'</strong><p>'+escapeHtml(item.city)+' · '+escapeHtml(labels[item.status]||item.status)+'</p></div>'+(item.status==="pending_review"?'<button type="button" data-cancel-participation="'+escapeHtml(item.id)+'">Cancelar</button>':"")+'</div>').join("");
