@@ -155,7 +155,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.4.8";
+const AVOVA_APP_VERSION="1.4.9";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -250,7 +250,7 @@ if(updateBell&&updateNotice){
 // CI trigger: validate the corrected 1.4.0 Android release pipeline.
 
 
-// AVOVA GLOBAL 1.4.8 — reposiciona o campo ativo dentro da área realmente visível acima do teclado.
+// AVOVA GLOBAL 1.4.9 — reposiciona o campo ativo dentro da área realmente visível acima do teclado.
 (function(){
   let activeAuthField=null;
   let scheduled=false;
