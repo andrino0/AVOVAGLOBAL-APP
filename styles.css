@@ -156,3 +156,7 @@ footer{background:#031326;color:#C8D9E1}
   }
 }
 
+
+/* Atalho direto para oportunidades de pagamento do AVOVA Bem */
+.bem-pay-card .primary-btn{display:block;width:100%;margin-top:auto;padding:13px 16px;border:0;font:inherit;font-weight:800;cursor:pointer;text-align:center}
+.bem-pay-card .primary-btn:disabled{opacity:.65;cursor:wait}
