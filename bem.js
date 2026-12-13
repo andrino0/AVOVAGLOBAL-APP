@@ -41,6 +41,7 @@
     }
     const { data, error } = await supabaseClient.from(table)
       .select("id,utility_type,amount,due_date,status,created_at")
+      .eq("requester_id", user.id)
       .order("created_at", { ascending: false });
     if (error) {
       list.textContent = "Não foi possível carregar suas solicitações. A estrutura do AVOVA Bem precisa estar ativada no banco.";
