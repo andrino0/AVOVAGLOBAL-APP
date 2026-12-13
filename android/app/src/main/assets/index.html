@@ -98,7 +98,29 @@
           <div class="bem-my-requests"><h3>Minhas solicitações</h3><div id="bemRequestsList"><p class="muted-text">Entre na sua conta para consultar suas solicitações.</p></div></div>
         </div>
       </details>
-      <p class="bem-notice"><strong>Transparência:</strong> esta área está em fase inicial. No momento, o aplicativo não recebe doações financeiras, não intermedeia pedidos e não confirma campanhas. Verifique sempre a identidade dos responsáveis e a finalidade de qualquer doação. Em situações de emergência, procure os serviços oficiais.</p>
+      <details class="bem-request-panel" id="quero-pagar-conta">
+        <summary>Quero pagar a conta de alguém</summary>
+        <div class="bem-request-content">
+          <p>Cadastre seu interesse como voluntário do AVOVA Bem. Você poderá ajudar pagando a conta diretamente à concessionária. A AVOVA GLOBAL não recebe nem movimenta dinheiro.</p>
+          <p class="bem-private-note">Entre com seu próprio login AVOVA. Seus dados de contato ficam privados e serão usados apenas para organizar esta ajuda.</p>
+          <form id="bemVolunteerForm" class="bem-request-form">
+            <label for="bemVolunteerCity">Cidade / Estado</label>
+            <input id="bemVolunteerCity" type="text" maxlength="100" required placeholder="Ex.: Pelotas - RS">
+            <label for="bemVolunteerPhone">Telefone para contato (opcional)</label>
+            <input id="bemVolunteerPhone" type="tel" maxlength="30" autocomplete="tel" placeholder="DDD + telefone">
+            <label for="bemVolunteerDetails">Como deseja ajudar? (opcional)</label>
+            <textarea id="bemVolunteerDetails" rows="3" maxlength="800" placeholder="Ex.: posso ajudar com uma conta de água ou luz."></textarea>
+            <label class="participation-consent"><input id="bemVolunteerConsent" type="checkbox" required> Confirmo que quero participar voluntariamente e entendo que o pagamento será feito diretamente à concessionária.</label>
+            <button class="primary-btn auth-submit" type="submit">Quero me cadastrar para ajudar</button>
+          </form>
+          <p id="bemVolunteerMessage" class="auth-message" role="status" aria-live="polite"></p>
+          <div class="bem-my-requests"><h3>Meu cadastro de voluntário</h3><div id="bemVolunteerStatus"><p class="muted-text">Entre na sua conta para consultar seu cadastro.</p></div></div>
+          <div class="bem-my-requests"><h3>Contas disponíveis para ajudar</h3><div id="bemAvailableRequests"><p class="muted-text">Aguardando cadastro e aprovação do voluntário.</p></div></div>
+          <div class="bem-my-requests"><h3>Contas que assumi</h3><div id="bemClaimedRequests"><p class="muted-text">Nenhuma conta assumida.</p></div></div>
+          <div class="bem-my-requests" id="bemAdminPanel" hidden><h3>Painel de análise AVOVA Bem</h3><p>Área restrita à equipe administradora.</p><h4>Cadastros de voluntários</h4><div id="bemAdminVolunteers"></div><h4>Contas aguardando análise</h4><div id="bemAdminRequests"></div></div>
+        </div>
+      </details>
+            <p class="bem-notice"><strong>Transparência:</strong> esta área está em fase inicial. No momento, o aplicativo não recebe doações financeiras, não intermedeia pedidos e não confirma campanhas. Verifique sempre a identidade dos responsáveis e a finalidade de qualquer doação. Em situações de emergência, procure os serviços oficiais.</p>
     </section>
     <section class="section pelotas-section" id="pelotas">
       <div class="section-heading"><span class="eyebrow">NOSSO PONTO DE PARTIDA</span><h2>AVOVA em Pelotas</h2><p>Pelotas, Rio Grande do Sul, é o ponto de partida da iniciativa. A proposta é construir um projeto-piloto com participação comunitária e diálogo com instituições, organizações e pessoas interessadas.</p></div>
@@ -196,6 +218,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./app.js"></script>
   <script src="./bem.js"></script>
+  <script src="./bem-volunteers.js"></script>
   <script src="./participacao.js"></script>
 </body>
 </html>
