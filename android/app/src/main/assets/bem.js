@@ -67,12 +67,31 @@
       list.textContent = "Você ainda não enviou solicitações.";
       return;
     }
+    const { data: paymentUpdates, error: paymentUpdatesError } = await supabaseClient
+      .from("avova_bem_payments")
+      .select("request_id,status,reported_at")
+      .in("request_id", data.map(item => item.id))
+      .order("reported_at", { ascending: false });
+    const latestPaymentByRequest = new Map();
+    if (!paymentUpdatesError) {
+      (paymentUpdates || []).forEach(payment => {
+        if (!latestPaymentByRequest.has(payment.request_id)) latestPaymentByRequest.set(payment.request_id, payment);
+      });
+    }
     list.innerHTML = data.map(item => {
       const kind = item.utility_type === "agua" ? "Água" : "Energia elétrica";
       const amount = Number(item.amount).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
       const date = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
       const canCancel = item.status === "pending_review";
-      return '<div class="bem-request-item"><div><strong>' + kind + ' · ' + amount + '</strong><p>Vencimento: ' + date + ' · ' + escapeText(statusLabels[item.status] || item.status) + '</p></div>' +
+      const payment = latestPaymentByRequest.get(item.id);
+      const paymentNotice = payment?.status === "pending_confirmation"
+        ? '<p class="auth-message success">O voluntário informou que pagou sua conta. Aguardando confirmação da AVOVA.</p>'
+        : payment?.status === "confirmed"
+          ? '<p class="auth-message success">Conta paga. Pagamento conferido pela AVOVA.</p>'
+          : payment?.status === "rejected"
+            ? '<p class="auth-message error">O pagamento informado precisa ser revisado. A equipe AVOVA está acompanhando.</p>'
+            : '';
+      return '<div class="bem-request-item"><div><strong>' + kind + ' · ' + amount + '</strong><p>Vencimento: ' + date + ' · ' + escapeText(statusLabels[item.status] || item.status) + '</p>' + paymentNotice + '</div>' +
         (canCancel ? '<button type="button" data-cancel-request="' + escapeText(item.id) + '">Cancelar solicitação</button>' : '') + '</div>';
     }).join("");
   }
@@ -163,23 +182,28 @@
     return Number(value).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   }
 
-  async function openAssignedDocument(requestId) {
-    // Abre a janela durante o clique do usuário para evitar bloqueio do navegador móvel.
-    const popup = window.open("about:blank", "_blank");
-    try {
-      const { data: path, error: pathError } = await supabaseClient.rpc(
-        "get_my_avova_bem_document_path", { p_request_id: requestId }
-      );
-      if (pathError || !path) throw new Error(pathError?.message || "Documento indisponível para esta atribuição.");
-      const { data, error } = await supabaseClient.storage.from(bucket).createSignedUrl(path, 300);
-      if (error || !data?.signedUrl) throw new Error("Não foi possível gerar o acesso temporário ao documento. Tente novamente.");
-      if (popup) popup.location.href = data.signedUrl;
-      else throw new Error("O navegador bloqueou a nova janela. Permita pop-ups para abrir o documento.");
-      showVolunteerMessage("Documento liberado em link privado por 5 minutos. Faça o pagamento diretamente à concessionária.", "success");
-    } catch (error) {
-      if (popup) popup.close();
-      throw error;
+  async function openAssignedDocument(requestId, card) {
+    const { data: path, error: pathError } = await supabaseClient.rpc(
+      "get_my_avova_bem_document_path", { p_request_id: requestId }
+    );
+    if (pathError || !path) throw new Error(pathError?.message || "Documento indisponível para esta atribuição.");
+    const { data, error } = await supabaseClient.storage.from(bucket).createSignedUrl(path, 300);
+    if (error || !data?.signedUrl) throw new Error("Não foi possível carregar a conta. Tente novamente.");
+    let preview = card.querySelector("[data-bem-document-preview]");
+    if (!preview) {
+      preview = document.createElement("div");
+      preview.dataset.bemDocumentPreview = "true";
+      preview.className = "bem-document-preview";
+      card.appendChild(preview);
     }
+    preview.replaceChildren();
+    const frame = document.createElement("iframe");
+    frame.src = data.signedUrl;
+    frame.title = "Conta para pagamento com código de barras";
+    frame.loading = "eager";
+    frame.style.cssText = "display:block;width:100%;height:65vh;min-height:420px;border:1px solid #ccd5df;border-radius:12px;background:#fff";
+    preview.appendChild(frame);
+    showVolunteerMessage("Confira o código de barras na conta e pague diretamente à concessionária. O documento fica disponível por 5 minutos.", "success");
   }
 
   async function loadOpportunities() {
@@ -429,16 +453,14 @@
           showVolunteerMessage("Conta atribuída a você com segurança. Use o botão 'Ver documento' na área 'Contas que estou ajudando'.", "success");
           await refreshVolunteerArea();
         } else if (docButton) {
-          await openAssignedDocument(docButton.dataset.openBemDocument);
+          await openAssignedDocument(docButton.dataset.openBemDocument, docButton.closest(".bem-request-item"));
         } else if (payButton) {
           const amount = Number(payButton.dataset.amount);
-          const reference = window.prompt("Informe uma referência do comprovante (opcional). Não informe dados bancários ou senhas:", "");
-          if (reference === null) { button.disabled = false; return; }
           const { error } = await supabaseClient.rpc("report_avova_bem_payment", {
             p_request_id: payButton.dataset.reportBemPayment,
             p_paid_amount: amount,
             p_paid_at: new Date().toISOString(),
-            p_receipt_reference: reference.trim() || null
+            p_receipt_reference: null
           });
           if (error) throw error;
           showVolunteerMessage("Pagamento registrado e enviado para confirmação da equipe AVOVA. A conta só será marcada como paga após essa conferência.", "success");
