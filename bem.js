@@ -67,12 +67,31 @@
       list.textContent = "Você ainda não enviou solicitações.";
       return;
     }
+    const { data: paymentUpdates, error: paymentUpdatesError } = await supabaseClient
+      .from("avova_bem_payments")
+      .select("request_id,status,reported_at")
+      .in("request_id", data.map(item => item.id))
+      .order("reported_at", { ascending: false });
+    const latestPaymentByRequest = new Map();
+    if (!paymentUpdatesError) {
+      (paymentUpdates || []).forEach(payment => {
+        if (!latestPaymentByRequest.has(payment.request_id)) latestPaymentByRequest.set(payment.request_id, payment);
+      });
+    }
     list.innerHTML = data.map(item => {
       const kind = item.utility_type === "agua" ? "Água" : "Energia elétrica";
       const amount = Number(item.amount).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
       const date = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
       const canCancel = item.status === "pending_review";
-      return '<div class="bem-request-item"><div><strong>' + kind + ' · ' + amount + '</strong><p>Vencimento: ' + date + ' · ' + escapeText(statusLabels[item.status] || item.status) + '</p></div>' +
+      const payment = latestPaymentByRequest.get(item.id);
+      const paymentNotice = payment?.status === "pending_confirmation"
+        ? '<p class="auth-message success">O voluntário informou que pagou sua conta. Aguardando confirmação da AVOVA.</p>'
+        : payment?.status === "confirmed"
+          ? '<p class="auth-message success">Conta paga. Pagamento conferido pela AVOVA.</p>'
+          : payment?.status === "rejected"
+            ? '<p class="auth-message error">O pagamento informado precisa ser revisado. A equipe AVOVA está acompanhando.</p>'
+            : '';
+      return '<div class="bem-request-item"><div><strong>' + kind + ' · ' + amount + '</strong><p>Vencimento: ' + date + ' · ' + escapeText(statusLabels[item.status] || item.status) + '</p>' + paymentNotice + '</div>' +
         (canCancel ? '<button type="button" data-cancel-request="' + escapeText(item.id) + '">Cancelar solicitação</button>' : '') + '</div>';
     }).join("");
   }
