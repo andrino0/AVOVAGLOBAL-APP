@@ -46,12 +46,22 @@
       const kind = item.utility_type === "agua" ? "Água" : "Energia elétrica";
       const amount = Number(item.amount).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
       const due = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
-      const paymentButton = item.status === "claimed" ? '<p><button type="button" data-report-paid="' + escapeText(item.id) + '">Informar que paguei esta conta</button></p>' : "";
-      return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
-        escapeText(item.city) + " · Vencimento: " + due + " · " + (item.status === "paid" ? "Pagamento informado pelo voluntário" : "Aguardando pagamento") +
-        "</p>" + documentLink + paymentButton + "</div></article>";
+      const paid = item.status === "paid";
+      const paymentButton = !paid ? '<p><button type="button" data-report-paid="' + escapeText(item.id) + '">Informar que paguei esta conta</button></p>' : "";
+      return {
+        paid,
+        html: '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
+          escapeText(item.city) + " · Vencimento: " + due + " · " + (paid ? "Pagamento informado pelo voluntário" : "Aguardando pagamento") +
+          "</p>" + documentLink + paymentButton + "</div></article>"
+      };
     }));
-    return cards.join("");
+    const active = cards.filter(item => !item.paid).map(item => item.html).join("");
+    const history = cards.filter(item => item.paid).map(item => item.html).join("");
+    return (active
+      ? '<section class="bem-payment-active"><h4>Em andamento</h4>' + active + "</section>"
+      : "") + (history
+      ? '<section class="bem-payment-history"><h4>Histórico de pagamentos</h4><p>Contas pagas permanecem registradas aqui e não voltam para a lista de oportunidades.</p>' + history + "</section>"
+      : "") || "<p>Você ainda não assumiu nenhuma conta.</p>";
   }
   async function loadAvailable() {
     if (!available) return;
