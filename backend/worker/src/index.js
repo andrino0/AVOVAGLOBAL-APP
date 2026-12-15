@@ -85,10 +85,14 @@ async function handle(request,env) {
   }
   if(path==="/bem/requests" && method==="POST") {
     const user=await requireUser(request,env), form=await request.formData(), file=form.get("file");
-    if(!(file instanceof File)||file.size>8*1024*1024||!["application/pdf","image/jpeg","image/png"].includes(file.type)) return fail("Anexe um PDF, JPG ou PNG de até 8 MB.");
+    const utilityType=String(form.get("utility_type")||""), amount=Number(form.get("amount")), dueDate=String(form.get("due_date")||""), city=String(form.get("city")||"").trim();
+    if(!(file instanceof File)||file.size<1||file.size>8*1024*1024||!["application/pdf","image/jpeg","image/png"].includes(file.type)) return fail("Anexe um PDF, JPG ou PNG de até 8 MB.");
+    if(!["agua","energia"].includes(utilityType)||!Number.isFinite(amount)||amount<=0||amount>999999||!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)||!city||city.length>100) return fail("Confira tipo, valor, vencimento e cidade da conta.");
     const id=crypto.randomUUID(), key="bills/"+user.id+"/"+id;
     await env.FILES.put(key,file.stream(),{httpMetadata:{contentType:file.type}});
-    await env.DB.prepare("INSERT INTO bill_requests(id,requester_id,utility_type,amount,due_date,city,description,document_key,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,'pending_review',?,?)").bind(id,user.id,String(form.get("utility_type")),Number(form.get("amount")),String(form.get("due_date")),String(form.get("city")).slice(0,100),String(form.get("description")||"").slice(0,1000),key,now(),now()).run();
+    try {
+      await env.DB.prepare("INSERT INTO bill_requests(id,requester_id,utility_type,amount,due_date,city,description,document_key,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,'pending_review',?,?)").bind(id,user.id,utilityType,amount,dueDate,city,String(form.get("description")||"").slice(0,1000),key,now(),now()).run();
+    } catch(error) { await env.FILES.delete(key); throw error; }
     return json({ok:true,id},201);
   }
   if(path==="/bem/requests" && method==="GET") {
@@ -150,8 +154,8 @@ async function handle(request,env) {
   if(path.startsWith("/admin/") && method==="GET") {
     const user=await requireUser(request,env);
     if(user.role!=="admin") return fail("Acesso restrito à administração.",403);
-    if(path==="/admin/volunteers") { const r=await env.DB.prepare("SELECT id,city,phone,details,created_at,status FROM volunteers WHERE status='pending_review' ORDER BY created_at").all(); return json({items:r.results||[]}); }
-    if(path==="/admin/requests") { const r=await env.DB.prepare("SELECT id,utility_type,amount,due_date,city,created_at FROM bill_requests WHERE status='pending_review' ORDER BY created_at").all(); return json({items:r.results||[]}); }
+    if(path==="/admin/volunteers") { const r=await env.DB.prepare("SELECT v.id,v.city,v.phone,v.details,v.created_at,v.status,u.email,u.display_name FROM volunteers v JOIN users u ON u.id=v.user_id WHERE v.status='pending_review' ORDER BY v.created_at").all(); return json({items:r.results||[]}); }
+    if(path==="/admin/requests") { const r=await env.DB.prepare("SELECT b.id,b.utility_type,b.amount,b.due_date,b.city,b.created_at,u.email,u.display_name FROM bill_requests b JOIN users u ON u.id=b.requester_id WHERE b.status='pending_review' ORDER BY b.created_at").all(); return json({items:r.results||[]}); }
   }
   if(path==="/admin/approve-volunteer" && method==="POST" || path==="/admin/release-request" && method==="POST") {
     const user=await requireUser(request,env); if(user.role!=="admin") return fail("Acesso restrito à administração.",403);

@@ -166,7 +166,7 @@
           <form id="signupForm" class="auth-form">
             <label for="signupName">Nome completo</label><input id="signupName" type="text" autocomplete="name" required maxlength="100" placeholder="Seu nome">
             <label for="signupEmail">E-mail</label><input id="signupEmail" type="email" autocomplete="email" required placeholder="seuemail@exemplo.com">
-            <label for="signupPassword">Criar senha</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="6" required placeholder="Mínimo de 6 caracteres">
+            <label for="signupPassword">Criar senha</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo de 8 caracteres">
             <button class="primary-btn auth-submit" type="submit">Criar minha conta</button>
           </form>
           <form id="loginForm" class="auth-form" hidden>
@@ -181,7 +181,7 @@
           <h3 id="signedInName"></h3>
           <p id="signedInEmail" class="muted-text"></p>
           <form id="updatePasswordForm" class="auth-form" hidden>
-            <label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="6" required autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
+            <label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="Mínimo de 8 caracteres">
             <button class="primary-btn auth-submit" type="submit">Salvar nova senha</button>
           </form>
           <button class="secondary-btn auth-submit" id="logoutButton" type="button">Sair da conta</button>
@@ -191,7 +191,9 @@
     </section>
   </main>
   <footer><div class="footer-links"><a href="https://is.gd/avovaweb">Acessar versão WEB</a><a href="https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk">Baixar aplicativo</a></div><p><strong>AVOVA GLOBAL</strong> — Um novo caminho para um futuro melhor.</p><p>Desenvolvido por Andrino Morales Botelho</p><small id="appVersionFooter">Versão do aplicativo: 1.1.1</small><small>© 2026 AVOVA GLOBAL. Todos os direitos reservados.</small><a href="mailto:avovaglobal@gmail.com">avovaglobal@gmail.com</a></footer>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./api-config.js"></script>
+  <script src="./api-client.js"></script>
+  <script src="./auth.js"></script>
   <script src="./app.js"></script>
   <script src="./bem.js"></script>
   <script src="./bem-volunteers.js"></script>

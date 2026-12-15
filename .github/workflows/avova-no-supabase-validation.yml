@@ -1,0 +1,58 @@
+name: AVOVA no-Supabase validation
+on:
+  pull_request:
+    paths:
+      - 'app.js'
+      - 'auth.js'
+      - 'api-*.js'
+      - 'bem*.js'
+      - 'participacao.js'
+      - 'index.html'
+      - 'android/app/src/main/assets/**'
+      - 'backend/worker/**'
+      - '.github/workflows/avova-no-supabase-validation.yml'
+  push:
+    branches:
+      - 'feat/avova-no-supabase-frontend'
+    paths:
+      - 'app.js'
+      - 'auth.js'
+      - 'api-*.js'
+      - 'bem*.js'
+      - 'participacao.js'
+      - 'index.html'
+      - 'android/app/src/main/assets/**'
+      - 'backend/worker/**'
+      - '.github/workflows/avova-no-supabase-validation.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check JavaScript syntax
+        run: |
+          for file in app.js auth.js api-client.js api-config.js bem.js bem-volunteers.js participacao.js backend/worker/src/index.js; do
+            node --check "$file"
+          done
+          for file in android/app/src/main/assets/app.js android/app/src/main/assets/auth.js android/app/src/main/assets/api-client.js android/app/src/main/assets/api-config.js android/app/src/main/assets/bem.js android/app/src/main/assets/bem-volunteers.js android/app/src/main/assets/participacao.js; do
+            node --check "$file"
+          done
+      - name: Verify shared modules match
+        run: |
+          for file in auth.js api-client.js api-config.js bem.js bem-volunteers.js participacao.js; do
+            cmp "$file" "android/app/src/main/assets/$file"
+          done
+      - name: Verify D1 schema matches initial migration
+        run: cmp backend/worker/schema.sql backend/worker/migrations/0001_initial.sql
+      - name: Ensure frontends no longer call Supabase
+        run: |
+          if grep -Ein 'supabase-js|supabaseClient|window[.]supabase' app.js auth.js api-client.js bem.js bem-volunteers.js participacao.js index.html android/app/src/main/assets; then
+            echo "Supabase reference remains in frontend"
+            exit 1
+          fi
