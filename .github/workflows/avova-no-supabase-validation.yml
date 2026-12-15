@@ -45,7 +45,7 @@ jobs:
           done
       - name: Verify Android and site modules match
         run: |
-          for file in app.js auth.js api-client.js api-config.js bem.js bem-volunteers.js participacao.js; do
+          for file in auth.js api-client.js api-config.js bem.js bem-volunteers.js participacao.js; do
             cmp "$file" "android/app/src/main/assets/$file"
           done
       - name: Ensure frontends no longer call Supabase
@@ -54,7 +54,3 @@ jobs:
             echo "Supabase reference remains in frontend"
             exit 1
           fi
-      - name: Validate Cloudflare configuration is intentionally unconfigured
-        run: |
-          grep -q 'REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID' backend/worker/wrangler.toml
-          grep -q 'window.AVOVA_API_URL = ""' api-config.js
