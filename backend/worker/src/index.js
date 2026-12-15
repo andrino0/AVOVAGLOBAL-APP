@@ -47,8 +47,9 @@ async function handle(request,env) {
     if(name.length<2||name.length>100||!/^\S+@\S+\.\S+$/.test(email)||password.length<8||password.length>128) return fail("Informe nome, e-mail válido e senha com pelo menos 8 caracteres.");
     if(await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first()) return fail("Este e-mail já possui cadastro. Tente entrar.",409);
     const id=crypto.randomUUID(), p=await passwordHash(password);
-    const adminEmails=(env.ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
-    const role=adminEmails.includes(email)?"admin":"user";
+    // Novos cadastros nunca recebem privilégios administrativos automaticamente.
+    // O primeiro administrador deve ser provisionado diretamente no D1 por operador autorizado.
+    const role="user";
     await env.DB.prepare("INSERT INTO users(id,email,display_name,password_salt,password_hash,role,created_at) VALUES(?,?,?,?,?,?,?)").bind(id,email,name,p.salt,p.hash,role,now()).run();
     const token=await createSession(id,env);
     return json({user:{id,email,display_name:name,role},token},201);
