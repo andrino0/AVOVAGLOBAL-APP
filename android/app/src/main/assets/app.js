@@ -18,7 +18,12 @@ function updateFloatingMenu(){
  floatingMenu.classList.toggle("visible",shouldShow);
  if(!shouldShow)closeFloatingMenu();
 }
-window.addEventListener("scroll",updateFloatingMenu,{passive:true});
+function handleFloatingMenuScroll(){
+ // Ao retomar a rolagem da página, recolhe o painel do menu flutuante.
+ if(floatingMenu?.classList.contains("open"))closeFloatingMenu();
+ updateFloatingMenu();
+}
+window.addEventListener("scroll",handleFloatingMenuScroll,{passive:true});
 window.addEventListener("resize",updateFloatingMenu);
 window.addEventListener("pageshow",updateFloatingMenu);
 if(pageHeader && "ResizeObserver" in window){
