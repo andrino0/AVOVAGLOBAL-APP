@@ -76,7 +76,7 @@
         escapeText(item.city) + " · Vencimento: " + due +
         (item.payment_code ? '</p><p><strong>Linha digitável:</strong> <span class="bem-payment-code">' + escapeText(item.payment_code) + '</span> <button type="button" data-copy-payment-code="' + escapeText(item.payment_code) + '">Copiar código</button></p>' : '</p><p>Código da conta não informado.</p>') +
         (item.payment_pix ? '<p><strong>PIX copia e cola:</strong> <span class="bem-payment-code">' + escapeText(item.payment_pix) + '</span> <button type="button" data-copy-payment-pix="' + escapeText(item.payment_pix) + '">Copiar PIX</button></p>' : '') +
-        '<button type="button" data-claim-request="' + escapeText(item.id) + '">Quero assumir esta conta</button></div></article';
+        '<button type="button" data-claim-request="' + escapeText(item.id) + '">Quero assumir esta conta</button></div></article>';
     }).join("");
   }
   async function loadAdminPanel(user) {
