@@ -31,9 +31,9 @@ create policy "AVOVA participação: usuário cancela registro pendente" on publ
   with check ((select auth.uid()) = user_id and status in ('pending_review','cancelled'));
 
 
--- AVOVA GLOBAL — instalação completa do AVOVA Bem no projeto Supabase novo.
--- Execute este arquivo uma única vez no SQL Editor do projeto rdhyqcyjrjwnhpwqygwx.
--- As operações são idempotentes e mantêm o bucket privado.
+-- AVOVA GLOBAL — restauração idempotente no projeto antigo bfuvuwgeedxnbgatbbbl.
+-- Este arquivo NÃO deve ser executado em outro projeto. Mantém solicitações e usuários existentes.
+-- O bucket avova-bem-private permanece privado.
 
 
 -- ===== supabase/migrations/20261210010000_avova_bem_private_requests.sql =====
@@ -237,15 +237,30 @@ create policy "AVOVA Bem: voluntário assume oportunidade disponível"
     and claimed_at is not null
   );
 
+-- Remover a policy permissiva antiga: políticas RLS permissivas são combinadas por OR.
+-- A confirmação só pode ser feita por voluntário ainda aprovado e responsável pela conta.
 drop policy if exists "AVOVA Bem: voluntário informa pagamento da própria conta" on public.avova_bem_requests;
-create policy "AVOVA Bem: voluntário informa pagamento da própria conta"
-  on public.avova_bem_requests for update to authenticated
+drop policy if exists "AVOVA Bem: voluntário confirma pagamento da própria conta" on public.avova_bem_requests;
+create policy "AVOVA Bem: voluntário confirma pagamento da própria conta"
+  on public.avova_bem_requests
+  for update
+  to authenticated
   using (
-    status = 'claimed' and claimed_by = (select auth.uid())
+    status = 'claimed'
+    and claimed_by = (select auth.uid())
+    and exists (
+      select 1 from public.avova_bem_volunteers v
+      where v.user_id = (select auth.uid()) and v.status = 'approved'
+    )
   )
   with check (
-    status = 'paid' and claimed_by = (select auth.uid())
+    status = 'paid'
+    and claimed_by = (select auth.uid())
     and paid_at is not null
+    and exists (
+      select 1 from public.avova_bem_volunteers v
+      where v.user_id = (select auth.uid()) and v.status = 'approved'
+    )
   );
 
 grant update (status, updated_at, paid_at) on public.avova_bem_requests to authenticated;
