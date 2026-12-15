@@ -60,6 +60,9 @@ jobs:
             exit 1
           fi
           grep -Fq 'AVOVA Bem: voluntário confirma pagamento da própria conta' supabase/restore-legacy-avova-bem.sql
+          grep -Fq 'avova_bem_guard_request_update' supabase/restore-legacy-avova-bem.sql
+          grep -Fq 'avova_bem_guard_volunteer_update' supabase/restore-legacy-avova-bem.sql
+          grep -Fq 'avova_bem_guard_request_update' supabase/migrations/20261215010000_avova_bem_enforce_safe_transitions.sql
           if grep -Fq 'create policy "AVOVA Bem: voluntário informa pagamento da própria conta"' supabase/restore-legacy-avova-bem.sql; then
             echo "::error::Policy antiga e permissiva de confirmação de pagamento ainda existe."
             exit 1
