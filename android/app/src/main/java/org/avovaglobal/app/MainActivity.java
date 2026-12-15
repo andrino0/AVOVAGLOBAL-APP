@@ -160,7 +160,7 @@ public class MainActivity extends Activity {
                 return;
             }
 
-            String fileName = "AVOVAGLOBAL-atualizacao.apk";
+            String fileName = "AVOVAGLOBAL-atualizacao-" + System.currentTimeMillis() + ".apk";
             DownloadManager.Request request = new DownloadManager.Request(uri);
             request.setTitle("AVOVA GLOBAL — atualização");
             request.setDescription("Baixando o APK. O instalador será aberto quando o download terminar.");
