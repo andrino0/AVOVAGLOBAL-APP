@@ -74,7 +74,7 @@
       const due = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
       return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
         escapeText(item.city) + " · Vencimento: " + due +
-        (item.payment_code ? '</p><p><strong>Linha digitável:</strong> ' + escapeText(item.payment_code) + '</p>' : '</p><p>Código da conta não informado.</p>') +
+        (item.payment_code ? '</p><p><strong>Linha digitável:</strong> <span class="bem-payment-code">' + escapeText(item.payment_code) + '</span> <button type="button" data-copy-payment-code="' + escapeText(item.payment_code) + '">Copiar código</button></p>' : '</p><p>Código da conta não informado.</p>') +
         '<button type="button" data-claim-request="' + escapeText(item.id) + '">Quero assumir esta conta</button></div></article>';
     }).join("");
   }
@@ -234,7 +234,7 @@
     if (documentViewer) closeDocumentViewer(false);
   });
 
-  document.getElementById("bemClaimedRequests")?.addEventListener("click", async event => {
+  document.addEventListener("click", async event => {
     const copyButton = event.target.closest("[data-copy-payment-code]");
     if (!copyButton) return;
     const code = copyButton.dataset.copyPaymentCode;
