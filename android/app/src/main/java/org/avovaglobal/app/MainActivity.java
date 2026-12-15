@@ -6,10 +6,13 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Build;
 import android.os.Environment;
+import android.provider.Settings;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
@@ -33,6 +36,7 @@ public class MainActivity extends Activity {
     private static final String PREFS = "avova_update";
     private static final String KEY_DOWNLOAD_ID = "download_id";
     private static final String KEY_HANDLED_ID = "handled_download_id";
+    private static final String KEY_WAITING_PERMISSION = "waiting_install_permission";
     private WebView webView;
     private WebViewAssetLoader assetLoader;
     private ValueCallback<Uri[]> filePathCallback;
@@ -217,21 +221,48 @@ public class MainActivity extends Activity {
             return;
         }
 
-        getPreferences(MODE_PRIVATE).edit().putLong(KEY_HANDLED_ID, id).apply();
+        // Android 8+ exige autorização explícita para instalar APKs fora da Play Store.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+            getPreferences(MODE_PRIVATE).edit().putBoolean(KEY_WAITING_PERMISSION, true).apply();
+            try {
+                Intent settingsIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName()));
+                startActivity(settingsIntent);
+                Toast.makeText(this, "Autorize o AVOVA GLOBAL a instalar aplicativos e volte para concluir.", Toast.LENGTH_LONG).show();
+            } catch (Exception e) {
+                getPreferences(MODE_PRIVATE).edit().remove(KEY_WAITING_PERMISSION).apply();
+                Toast.makeText(this, "Não foi possível abrir a autorização de instalação. Você pode habilitá-la nas configurações do Android.", Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+
         Intent installIntent = new Intent(Intent.ACTION_VIEW);
         installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
         installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try {
             startActivity(installIntent);
+            // Só marca como tratado depois que o Android aceitou abrir o instalador.
+            getPreferences(MODE_PRIVATE).edit().putLong(KEY_HANDLED_ID, id).remove(KEY_WAITING_PERMISSION).apply();
         } catch (Exception e) {
-            Toast.makeText(this, "APK baixado. Abra a notificação de downloads para iniciar a instalação.", Toast.LENGTH_LONG).show();
+            // Mantém o download elegível para nova tentativa ao retornar ao app.
+            Toast.makeText(this, "APK baixado, mas o instalador não abriu. Verifique a permissão para instalar apps e tente novamente.", Toast.LENGTH_LONG).show();
         }
     }
 
     @Override protected void onResume() {
         super.onResume();
         long id = getPreferences(MODE_PRIVATE).getLong(KEY_DOWNLOAD_ID, -1L);
-        if (id != -1L) finishApkDownload(id);
+        if (id != -1L) {
+            boolean returningFromPermission = getPreferences(MODE_PRIVATE).getBoolean(KEY_WAITING_PERMISSION, false);
+            if (returningFromPermission) {
+                getPreferences(MODE_PRIVATE).edit().remove(KEY_WAITING_PERMISSION).apply();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+                    Toast.makeText(this, "A instalação ainda não foi autorizada. Ative 'Permitir desta fonte' para o AVOVA GLOBAL e tente novamente.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+            }
+            finishApkDownload(id);
+        }
     }
 
     private void openExternalIntent(Intent intent) {
