@@ -47,9 +47,11 @@ async function handle(request,env) {
     if(name.length<2||name.length>100||!/^\S+@\S+\.\S+$/.test(email)||password.length<8||password.length>128) return fail("Informe nome, e-mail válido e senha com pelo menos 8 caracteres.");
     if(await env.DB.prepare("SELECT id FROM users WHERE email=?").bind(email).first()) return fail("Este e-mail já possui cadastro. Tente entrar.",409);
     const id=crypto.randomUUID(), p=await passwordHash(password);
-    await env.DB.prepare("INSERT INTO users(id,email,display_name,password_salt,password_hash,role,created_at) VALUES(?,?,?,?,?,'user',?)").bind(id,email,name,p.salt,p.hash,now()).run();
+    const adminEmails=(env.ADMIN_EMAILS||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
+    const role=adminEmails.includes(email)?"admin":"user";
+    await env.DB.prepare("INSERT INTO users(id,email,display_name,password_salt,password_hash,role,created_at) VALUES(?,?,?,?,?,?,?)").bind(id,email,name,p.salt,p.hash,role,now()).run();
     const token=await createSession(id,env);
-    return json({user:{id,email,display_name:name,role:"user"},token},201);
+    return json({user:{id,email,display_name:name,role},token},201);
   }
   if(path==="/auth/login" && method==="POST") {
     const b=await body(request), email=String(b.email||"").normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g,"").trim().toLowerCase(), password=String(b.password||"");
