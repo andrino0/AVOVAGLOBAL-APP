@@ -166,7 +166,7 @@
           <form id="signupForm" class="auth-form">
             <label for="signupName">Nome completo</label><input id="signupName" type="text" autocomplete="name" required maxlength="100" placeholder="Seu nome">
             <label for="signupEmail">E-mail</label><input id="signupEmail" type="email" autocomplete="email" required placeholder="seuemail@exemplo.com">
-            <label for="signupPassword">Criar senha</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="6" required placeholder="Mínimo de 6 caracteres">
+            <label for="signupPassword">Criar senha</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo de 8 caracteres">
             <button class="primary-btn auth-submit" type="submit">Criar minha conta</button>
           </form>
           <form id="loginForm" class="auth-form" hidden>
@@ -181,7 +181,7 @@
           <h3 id="signedInName"></h3>
           <p id="signedInEmail" class="muted-text"></p>
           <form id="updatePasswordForm" class="auth-form" hidden>
-            <label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="6" required autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
+            <label for="newPassword">Nova senha</label><input id="newPassword" type="password" minlength="8" required autocomplete="new-password" placeholder="Mínimo de 8 caracteres">
             <button class="primary-btn auth-submit" type="submit">Salvar nova senha</button>
           </form>
           <button class="secondary-btn auth-submit" id="logoutButton" type="button">Sair da conta</button>
