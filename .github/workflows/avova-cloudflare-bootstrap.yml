@@ -56,7 +56,6 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: wrangler d1 migrations apply avova-db --remote
       - name: Configure recovery email (optional)
-        if: ${{ secrets.RESEND_API_KEY != '' && secrets.MAIL_FROM != '' }}
         working-directory: backend/worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -64,8 +63,12 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
         run: |
-          printf '%s' "$RESEND_API_KEY" | wrangler secret put RESEND_API_KEY
-          printf '%s' "$MAIL_FROM" | wrangler secret put MAIL_FROM
+          if [ -n "$RESEND_API_KEY" ] && [ -n "$MAIL_FROM" ]; then
+            printf '%s' "$RESEND_API_KEY" | wrangler secret put RESEND_API_KEY
+            printf '%s' "$MAIL_FROM" | wrangler secret put MAIL_FROM
+          else
+            echo "::warning::Recovery email is not configured; password-reset requests will return a setup error."
+          fi
       - name: Deploy AVOVA API
         working-directory: backend/worker
         env:
