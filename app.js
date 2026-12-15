@@ -25,6 +25,13 @@ document.addEventListener("pointerdown",event=>{
  if(floatingMenu.contains(event.target))return;
  closeFloatingMenu();
 },true);
+// Fallback explícito para navegadores móveis: fecha no início do gesto fora do menu.
+document.addEventListener("touchstart",event=>{
+ if(!floatingMenu?.classList.contains("open"))return;
+ if(floatingMenu.contains(event.target))return;
+ closeFloatingMenu();
+},{capture:true,passive:true});
+document.addEventListener("touchmove",closeFloatingMenu,{capture:true,passive:true});
 document.addEventListener("keydown",event=>{
  if(event.key==="Escape")closeFloatingMenu();
 });
