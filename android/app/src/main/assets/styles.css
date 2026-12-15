@@ -806,3 +806,17 @@ html{scroll-padding-top:16px!important;scroll-padding-bottom:34vh!important}
 body.app-auth-locked{min-height:100dvh!important}
 body.app-auth-locked main{min-height:0!important}
 #updateNotice #updateDownloadButton[hidden]{display:none!important;visibility:hidden!important}
+
+
+/* AVOVA Bem — visualizador interno do documento privado da conta */
+.bem-open-document{display:inline-flex!important;align-items:center;justify-content:center;min-height:42px;padding:10px 16px!important;border:1px solid #42C5F5!important;border-radius:9px!important;background:#42C5F5!important;color:#041A33!important;font-weight:800!important;cursor:pointer;touch-action:manipulation}
+.bem-document-viewer{position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;background:#06152e;color:#f4f8ff;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+.bem-document-toolbar{display:flex;align-items:center;gap:14px;min-height:58px;padding:8px 14px;background:#041A33;border-bottom:1px solid #42C5F566}
+.bem-document-toolbar button{min-height:42px;padding:8px 14px;border:1px solid #42C5F5;border-radius:8px;background:#0B3157;color:#fff;font-weight:800;font-size:15px}
+.bem-document-toolbar strong{font-size:15px}
+.bem-document-content{flex:1;min-height:0;overflow:auto;padding:12px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.bem-document-content img{width:auto;height:auto}
+.bem-document-content iframe{flex:1;min-height:70vh}
+.bem-viewer-fallback{padding:12px;text-align:center}
+.bem-viewer-fallback a{color:#42C5F5;font-weight:700}
+.bem-viewer-error{padding:24px;text-align:center;color:#ffb4b4}
