@@ -45,7 +45,7 @@ let supabaseClient=null;
 let recoveryMode=false;
 
 function normalizeAuthEmail(value){
-  return String(value||"").normalize("NFKC").replace(/[\\u200B-\\u200D\\uFEFF]/g,"").trim().toLowerCase();
+  return String(value||"").normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g,"").trim().toLowerCase();
 }
 function showMessage(message,type="info"){
   if(!authMessage)return;
