@@ -64,7 +64,7 @@ jobs:
           from pathlib import Path
           import re
           css = Path("android/app/src/main/assets/styles.css").read_text()
-          compact = re.sub(r"\\s+", "", css)
+          compact = re.sub(r"\s+", "", css)
           checks = {
               "botão do menu flutuante": "#floating-menu#floating-menu-toggle" in compact,
               "botão circular": "border-radius:50%!important" in compact,
