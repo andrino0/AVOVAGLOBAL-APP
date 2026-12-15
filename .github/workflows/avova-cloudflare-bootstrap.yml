@@ -1,0 +1,77 @@
+name: AVOVA Cloudflare bootstrap and deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+      - name: Validate Cloudflare credentials
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Configure CLOUDFLARE_API_TOKEN in GitHub Actions secrets."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Configure CLOUDFLARE_ACCOUNT_ID in GitHub Actions secrets."; exit 1; }
+          wrangler whoami
+      - name: Create or reuse free-tier D1 and private R2 bucket
+        id: resources
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          D1_JSON=$(curl -fsS -X GET "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
+          DB_ID=$(printf '%s' "$D1_JSON" | jq -r '.result[] | select(.name=="avova-db") | .uuid' | head -n1)
+          if [ -z "$DB_ID" ]; then
+            CREATE_JSON=$(curl -fsS -X POST "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data '{"name":"avova-db"}')
+            DB_ID=$(printf '%s' "$CREATE_JSON" | jq -r '.result.uuid // empty')
+          fi
+          test -n "$DB_ID" || { echo "::error::Could not create or find D1 database avova-db."; exit 1; }
+          BUCKET_JSON=$(curl -fsS -X GET "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
+          if ! printf '%s' "$BUCKET_JSON" | jq -e '.result.buckets[]? | select(.name=="avova-private-files")' >/dev/null; then
+            curl -fsS -X PUT "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/r2/buckets/avova-private-files" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" --data '{"location":"ENAM"}' | jq -e '.success == true' >/dev/null
+          fi
+          echo "database_id=$DB_ID" >> "$GITHUB_OUTPUT"
+      - name: Configure D1 binding
+        env:
+          DATABASE_ID: ${{ steps.resources.outputs.database_id }}
+        run: |
+          sed -i "s/REPLACE_WITH_CLOUDFLARE_D1_DATABASE_ID/$DATABASE_ID/" backend/worker/wrangler.toml
+          grep -q "$DATABASE_ID" backend/worker/wrangler.toml
+      - name: Apply database migrations
+        working-directory: backend/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: wrangler d1 migrations apply avova-db --remote
+      - name: Configure recovery email (optional)
+        if: ${{ secrets.RESEND_API_KEY != '' && secrets.MAIL_FROM != '' }}
+        working-directory: backend/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+        run: |
+          printf '%s' "$RESEND_API_KEY" | wrangler secret put RESEND_API_KEY
+          printf '%s' "$MAIL_FROM" | wrangler secret put MAIL_FROM
+      - name: Deploy AVOVA API
+        working-directory: backend/worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: wrangler deploy
+      - name: Show next configuration step
+        run: |
+          echo "Worker deploy completed. Copy the workers.dev URL from the deploy output into api-config.js in the site and Android assets, then provision the first admin account before end-to-end testing."
