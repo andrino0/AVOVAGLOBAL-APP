@@ -7,11 +7,15 @@ on:
     paths:
       - 'android/**'
       - 'google-services.json'
+      - 'app.js'
+      - 'supabase/**'
       - '.github/workflows/avova-android-pr-validation.yml'
   pull_request:
     paths:
       - 'android/**'
       - 'google-services.json'
+      - 'app.js'
+      - 'supabase/**'
       - '.github/workflows/avova-android-pr-validation.yml'
   workflow_dispatch:
 
@@ -43,6 +47,27 @@ jobs:
 
       - name: Validate JavaScript syntax
         run: node --check android/app/src/main/assets/app.js
+
+      - name: Validate legacy Supabase configuration and AVOVA Bem RLS
+        shell: bash
+        run: |
+          set -euo pipefail
+          LEGACY_URL='https://bfuvuwgeedxnbgatbbbl.supabase.co'
+          grep -Fq "$LEGACY_URL" app.js
+          grep -Fq "$LEGACY_URL" android/app/src/main/assets/app.js
+          if grep -R -n 'rdhyqcyjrjwnhpwqygwx' app.js android/app/src/main/assets/app.js supabase/restore-legacy-avova-bem.sql; then
+            echo "::error::Foi encontrada referência ao projeto Supabase novo."
+            exit 1
+          fi
+          grep -Fq 'AVOVA Bem: voluntário confirma pagamento da própria conta' supabase/restore-legacy-avova-bem.sql
+          grep -Fq 'avova_bem_guard_request_update' supabase/restore-legacy-avova-bem.sql
+          grep -Fq 'avova_bem_guard_volunteer_update' supabase/restore-legacy-avova-bem.sql
+          grep -Fq 'avova_bem_guard_request_update' supabase/migrations/20261215010000_avova_bem_enforce_safe_transitions.sql
+          if grep -Fq 'create policy "AVOVA Bem: voluntário informa pagamento da própria conta"' supabase/restore-legacy-avova-bem.sql; then
+            echo "::error::Policy antiga e permissiva de confirmação de pagamento ainda existe."
+            exit 1
+          fi
+          echo "Site, Android e SQL apontam para o Supabase antigo; policy permissiva removida."
 
       - name: Build debug APK (no signing secrets or release)
         working-directory: android

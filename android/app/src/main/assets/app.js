@@ -40,8 +40,8 @@ document.addEventListener("pointerdown",event=>{
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closeFloatingMenu();});
 
 // // AVOVA GLOBAL — Supabase Auth (somente chave pública publishable no navegador).
-const SUPABASE_URL="https://rdhyqcyjrjwnhpwqygwx.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY="sb_publishable_q_YKY4L4ibvhvdJmD5g1nQ_8XMdi384";
+const SUPABASE_URL="https://bfuvuwgeedxnbgatbbbl.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_DNkdAF32JHr-YzKh0wc2_w_t10dmxrA";
 const authMessage=document.getElementById("authMessage");
 const authSignedOut=document.getElementById("authSignedOut");
 const authSignedIn=document.getElementById("authSignedIn");
@@ -51,6 +51,9 @@ const updatePasswordForm=document.getElementById("updatePasswordForm");
 let supabaseClient=null;
 let recoveryMode=false;
 
+function normalizeAuthEmail(value){
+  return String(value||"").normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g,"").trim().toLowerCase();
+}
 function showMessage(message,type="info"){
   if(!authMessage)return;
   authMessage.textContent=message;
@@ -84,7 +87,7 @@ function setAuthTab(tab){
 }
 function friendlyError(error){
   const message=String(error?.message||"Ocorreu um erro. Tente novamente.");
-  if(/invalid login credentials/i.test(message))return "O servidor de autenticação recusou este acesso (invalid login credentials). O app enviou o e-mail normalizado; o erro foi registrado para diagnóstico.";
+  if(error?.code==="invalid_credentials"||/invalid login credentials/i.test(message))return "E-mail ou senha não conferem com uma conta deste projeto. Se você consegue entrar no site, o app precisa estar usando a mesma configuração e versão.";
   if(/user already registered/i.test(message))return "Este e-mail já possui cadastro. Tente entrar.";
   if(/password should be at least/i.test(message))return "A senha precisa ter pelo menos 6 caracteres.";
   if(/email not confirmed/i.test(message))return "Confirme seu e-mail pelo link enviado antes de entrar.";
@@ -100,7 +103,7 @@ if(window.supabase?.createClient){
     const button=signupForm.querySelector('button[type="submit"]');
     button.disabled=true;showMessage("Criando sua conta...");
     const name=document.getElementById("signupName").value.trim();
-    const email=document.getElementById("signupEmail").value.trim();
+    const email=normalizeAuthEmail(document.getElementById("signupEmail").value);
     const password=document.getElementById("signupPassword").value;
     const {data,error}=await supabaseClient.auth.signUp({
       email,password,
@@ -116,15 +119,15 @@ if(window.supabase?.createClient){
     const button=loginForm.querySelector('button[type="submit"]');
     button.disabled=true;showMessage("Verificando seus dados...");
     const {data,error}=await supabaseClient.auth.signInWithPassword({
-      email:document.getElementById("loginEmail").value.trim(),
+      email:normalizeAuthEmail(document.getElementById("loginEmail").value),
       password:document.getElementById("loginPassword").value
     });
     button.disabled=false;
-    if(error){showMessage(friendlyError(error),"error");return;}
+    if(error){console.warn("AVOVA Auth login recusado:",{code:error.code||null,status:error.status||null,message:error.message||null});showMessage(friendlyError(error),"error");return;}
     setAuthView(data.user);showMessage("Login realizado com sucesso!","success");
   });
   document.getElementById("forgotPassword").addEventListener("click",async()=>{
-    const email=document.getElementById("loginEmail").value.trim();
+    const email=normalizeAuthEmail(document.getElementById("loginEmail").value);
     if(!email){showMessage("Digite seu e-mail no campo acima para receber o link de recuperação.","error");return;}
     showMessage("Enviando solicitação...");
     const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:"https://andrino0.github.io/AVOVAGLOBAL-APP/"});
