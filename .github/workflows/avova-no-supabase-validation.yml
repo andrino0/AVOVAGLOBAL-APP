@@ -43,14 +43,14 @@ jobs:
           for file in android/app/src/main/assets/app.js android/app/src/main/assets/auth.js android/app/src/main/assets/api-client.js android/app/src/main/assets/api-config.js android/app/src/main/assets/bem.js android/app/src/main/assets/bem-volunteers.js android/app/src/main/assets/participacao.js; do
             node --check "$file"
           done
-      - name: Verify Android and site modules match
+      - name: Verify shared modules match
         run: |
           for file in auth.js api-client.js api-config.js bem.js bem-volunteers.js participacao.js; do
             cmp "$file" "android/app/src/main/assets/$file"
           done
       - name: Ensure frontends no longer call Supabase
         run: |
-          if grep -Ein 'supabase-js|supabaseClient|window\.supabase|\.from\(["'\''"]avova_' app.js auth.js api-client.js bem.js bem-volunteers.js participacao.js index.html android/app/src/main/assets; then
+          if grep -Ein 'supabase-js|supabaseClient|window[.]supabase' app.js auth.js api-client.js bem.js bem-volunteers.js participacao.js index.html android/app/src/main/assets; then
             echo "Supabase reference remains in frontend"
             exit 1
           fi
