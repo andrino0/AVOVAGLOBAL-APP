@@ -14,6 +14,8 @@ on:
     paths:
       - 'android/**'
       - 'google-services.json'
+      - 'app.js'
+      - 'supabase/**'
       - '.github/workflows/avova-android-pr-validation.yml'
   workflow_dispatch:
 
@@ -58,7 +60,7 @@ jobs:
             exit 1
           fi
           grep -Fq 'AVOVA Bem: voluntário confirma pagamento da própria conta' supabase/restore-legacy-avova-bem.sql
-          if grep -Fq 'AVOVA Bem: voluntário informa pagamento da própria conta' supabase/restore-legacy-avova-bem.sql; then
+          if grep -Fq 'create policy "AVOVA Bem: voluntário informa pagamento da própria conta"' supabase/restore-legacy-avova-bem.sql; then
             echo "::error::Policy antiga e permissiva de confirmação de pagamento ainda existe."
             exit 1
           fi
