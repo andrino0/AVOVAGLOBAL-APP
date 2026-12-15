@@ -48,6 +48,8 @@ jobs:
           for file in auth.js api-client.js api-config.js bem.js bem-volunteers.js participacao.js; do
             cmp "$file" "android/app/src/main/assets/$file"
           done
+      - name: Verify D1 schema matches initial migration
+        run: cmp backend/worker/schema.sql backend/worker/migrations/0001_initial.sql
       - name: Ensure frontends no longer call Supabase
         run: |
           if grep -Ein 'supabase-js|supabaseClient|window[.]supabase' app.js auth.js api-client.js bem.js bem-volunteers.js participacao.js index.html android/app/src/main/assets; then
