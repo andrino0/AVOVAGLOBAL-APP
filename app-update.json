@@ -1,6 +1,6 @@
 {
-  "version": "1.5.7",
+  "version": "1.5.8",
   "title": "Atualização disponível",
-  "message": "A versão 1.5.7 do AVOVA GLOBAL corrige o fluxo de download: o app acompanha o download e abre o instalador do Android quando o APK estiver pronto.",
-  "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.5.7/AVOVAGLOBAL.apk"
+  "message": "A versão 1.5.8 do AVOVA GLOBAL melhora o AVOVA Bem: visualização da conta com botão Voltar e linha digitável copiável.",
+  "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.5.8/AVOVAGLOBAL.apk"
 }

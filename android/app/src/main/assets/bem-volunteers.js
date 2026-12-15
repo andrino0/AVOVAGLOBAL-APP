@@ -27,7 +27,7 @@
   }
   async function loadClaimed(user) {
     const { data, error } = await supabaseClient.from(requestsTable)
-      .select("id,utility_type,amount,due_date,city,status,document_path")
+      .select("id,utility_type,amount,due_date,city,status,document_path,payment_code")
       .eq("claimed_by", user.id).in("status", ["claimed","paid"])
       .order("claimed_at", { ascending: false });
     if (error) throw error;
@@ -38,7 +38,8 @@
         const { data: signed, error: signedError } = await supabaseClient.storage
           .from("avova-bem-private").createSignedUrl(item.document_path, 600);
         if (!signedError && signed?.signedUrl) {
-          documentLink = '<p><a href="' + escapeText(signed.signedUrl) + '" target="_blank" rel="noopener">Abrir conta (link privado por 10 minutos)</a></p>';
+          const docType = String(item.document_path).split(".").pop().toLowerCase();
+          documentLink = '<p><button type="button" class="bem-open-document" data-open-document="' + escapeText(signed.signedUrl) + '" data-document-type="' + escapeText(docType) + '">Abrir conta</button> <small>Documento privado · link válido por 10 minutos</small></p>';
         } else {
           documentLink = "<p>Documento reservado; não foi possível gerar o link agora.</p>";
         }
@@ -49,14 +50,14 @@
       const paymentButton = item.status === "claimed" ? '<p><button type="button" data-report-paid="' + escapeText(item.id) + '">Informar que paguei esta conta</button></p>' : "";
       return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
         escapeText(item.city) + " · Vencimento: " + due + " · " + (item.status === "paid" ? "Pagamento informado pelo voluntário" : "Aguardando pagamento") +
-        "</p>" + documentLink + paymentButton + "</div></article>";
+        "</p>" + (item.payment_code ? '<p><strong>Linha digitável:</strong> <span class="bem-payment-code">' + escapeText(item.payment_code) + '</span> <button type="button" data-copy-payment-code="' + escapeText(item.payment_code) + '">Copiar código</button></p>' : '<p class="bem-code-missing">Código da conta não informado; consulte o documento.</p>') + documentLink + paymentButton + "</div></article>";
     }));
     return cards.join("");
   }
   async function loadAvailable() {
     if (!available) return;
     const { data, error } = await supabaseClient.from(requestsTable)
-      .select("id,utility_type,amount,due_date,city")
+      .select("id,utility_type,amount,due_date,city,payment_code")
       .eq("status", "available").is("claimed_by", null)
       .order("created_at", { ascending: true });
     if (error) {
@@ -73,7 +74,8 @@
       const due = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
       return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
         escapeText(item.city) + " · Vencimento: " + due +
-        '</p><button type="button" data-claim-request="' + escapeText(item.id) + '">Quero assumir esta conta</button></div></article>';
+        (item.payment_code ? '</p><p><strong>Linha digitável:</strong> <span class="bem-payment-code">' + escapeText(item.payment_code) + '</span> <button type="button" data-copy-payment-code="' + escapeText(item.payment_code) + '">Copiar código</button></p>' : '</p><p>Código da conta não informado.</p>') +
+        '<button type="button" data-claim-request="' + escapeText(item.id) + '">Quero assumir esta conta</button></div></article>';
     }).join("");
   }
   async function loadAdminPanel(user) {
@@ -84,7 +86,7 @@
     const requestsBox = document.getElementById("bemAdminRequests");
     const [{ data: volunteers, error: volunteerError }, { data: requests, error: requestError }] = await Promise.all([
       supabaseClient.from(table).select("id,city,phone,details,created_at,status").eq("status","pending_review").order("created_at"),
-      supabaseClient.from(requestsTable).select("id,utility_type,amount,due_date,city,created_at").eq("status","pending_review").order("created_at")
+      supabaseClient.from(requestsTable).select("id,utility_type,amount,due_date,city,created_at,payment_code").eq("status","pending_review").order("created_at")
     ]);
     if (volunteerError) volunteerBox.textContent = "Não foi possível carregar cadastros pendentes.";
     else volunteerBox.innerHTML = volunteers?.length ? volunteers.map(v =>
@@ -99,6 +101,7 @@
       const due = r.due_date ? new Date(r.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
       return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
         escapeText(r.city) + ' · Vencimento: ' + due +
+        (r.payment_code ? '</p><p><strong>Linha digitável:</strong> ' + escapeText(r.payment_code) : '</p><p>Código não informado') +
         '</p><button type="button" data-release-request="' + escapeText(r.id) + '">Liberar para voluntários</button></div></article>';
     }).join("") : "<p>Nenhuma conta aguardando análise.</p>";
   }
@@ -187,6 +190,62 @@
       } else show(raw, "error");
     } finally {
       submit.disabled = false;
+    }
+  });
+  // Visualizador privado de contas: abre imagens/PDF em uma tela interna com retorno explícito.
+  let documentViewer = null;
+  function closeDocumentViewer(updateHistory = true) {
+    if (!documentViewer) return;
+    documentViewer.remove();
+    documentViewer = null;
+    if (updateHistory && history.state?.avovaDocumentViewer) history.back();
+  }
+  function openDocumentViewer(url, type) {
+    closeDocumentViewer(false);
+    const isPdf = type === "pdf";
+    const content = isPdf
+      ? '<iframe title="Documento da conta" src="' + escapeText(url) + '" style="width:100%;height:calc(100% - 64px);border:0;background:#fff"></iframe><p class="bem-viewer-fallback"><a href="' + escapeText(url) + '" target="_blank" rel="noopener">Se o PDF não aparecer, abrir em nova aba</a></p>'
+      : '<img alt="Imagem da conta" src="' + escapeText(url) + '" style="display:block;max-width:100%;max-height:calc(100% - 76px);object-fit:contain;margin:12px auto;background:#fff">';
+    documentViewer = document.createElement("div");
+    documentViewer.className = "bem-document-viewer";
+    documentViewer.setAttribute("role", "dialog");
+    documentViewer.setAttribute("aria-modal", "true");
+    documentViewer.innerHTML = '<div class="bem-document-toolbar"><button type="button" data-close-document>← Voltar</button><strong>Documento da conta</strong></div><div class="bem-document-content">' + content + '</div>';
+    document.body.appendChild(documentViewer);
+    if (!isPdf) {
+      const image = documentViewer.querySelector("img");
+      image.addEventListener("error", () => {
+        const area = documentViewer?.querySelector(".bem-document-content");
+        if (area) area.innerHTML = '<p class="bem-viewer-error">Não foi possível exibir a imagem. Gere um novo link e tente novamente.</p>';
+      }, { once: true });
+    }
+    history.pushState({ avovaDocumentViewer: true }, "");
+  }
+  document.addEventListener("click", event => {
+    const openButton = event.target.closest("[data-open-document]");
+    if (openButton) {
+      event.preventDefault();
+      openDocumentViewer(openButton.dataset.openDocument, openButton.dataset.documentType);
+      return;
+    }
+    if (event.target.closest("[data-close-document]")) closeDocumentViewer();
+  });
+  window.addEventListener("popstate", () => {
+    if (documentViewer) closeDocumentViewer(false);
+  });
+
+  document.addEventListener("click", async event => {
+    const copyButton = event.target.closest("[data-copy-payment-code]");
+    if (!copyButton) return;
+    const code = copyButton.dataset.copyPaymentCode;
+    try {
+      await navigator.clipboard.writeText(code);
+      copyButton.textContent = "Código copiado!";
+    } catch (_) {
+      const field = document.createElement("textarea");
+      field.value = code; document.body.appendChild(field); field.select();
+      const copied = document.execCommand("copy"); field.remove();
+      copyButton.textContent = copied ? "Código copiado!" : "Selecione o código para copiar";
     }
   });
   document.getElementById("bemClaimedRequests")?.addEventListener("click", async event => {

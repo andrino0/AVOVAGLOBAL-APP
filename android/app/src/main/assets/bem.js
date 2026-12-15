@@ -94,6 +94,7 @@
         due_date: document.getElementById("bemDueDate").value,
         city: document.getElementById("bemCity").value.trim(),
         description: document.getElementById("bemDescription").value.trim() || null,
+        payment_code: document.getElementById("bemPaymentCode").value.replace(/\D/g, "") || null,
         document_path: uploadedPath,
         status: "pending_review"
       };
