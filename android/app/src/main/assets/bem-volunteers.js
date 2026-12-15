@@ -238,7 +238,7 @@
   document.addEventListener("click", async event => {
     const copyButton = event.target.closest("[data-copy-payment-code], [data-copy-payment-pix]");
     if (!copyButton) return;
-    const code = copyButton.dataset.copyPaymentCode;
+    const code = copyButton.dataset.copyPaymentCode || copyButton.dataset.copyPaymentPix;
     try {
       await navigator.clipboard.writeText(code);
       copyButton.textContent = copyButton.hasAttribute("data-copy-payment-pix") ? "PIX copiado!" : "Código copiado!";
