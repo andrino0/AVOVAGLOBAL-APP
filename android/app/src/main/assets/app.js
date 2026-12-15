@@ -166,7 +166,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.5.8";
+const AVOVA_APP_VERSION="1.5.9";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
