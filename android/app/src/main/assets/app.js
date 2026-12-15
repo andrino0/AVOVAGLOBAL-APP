@@ -155,7 +155,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.5.1";
+const AVOVA_APP_VERSION="1.5.2";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -186,8 +186,8 @@ async function checkAvovaUpdate(){
       if(avovaUpdateAvailable)updateDownloadButton.href=update.apk_url||"https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk";
     }
     if(avovaUpdateAvailable){
-      if(updateNoticeTitle)updateNoticeTitle.textContent=update.title||"Atualização do AVOVA GLOBAL";
-      if(updateNoticeText)updateNoticeText.textContent=update.message||"Uma nova versão do aplicativo está disponível.";
+      if(updateNoticeTitle)updateNoticeTitle.textContent=update.title||"Atualização disponível";
+      if(updateNoticeText)updateNoticeText.textContent=update.message||"Há uma nova atualização do AVOVA GLOBAL. Toque no botão abaixo para atualizar.";
     }else{
       if(updateNoticeTitle)updateNoticeTitle.textContent="AVOVA GLOBAL atualizado";
       if(updateNoticeText)updateNoticeText.textContent="Você está utilizando a versão "+AVOVA_APP_VERSION+".";
@@ -230,9 +230,9 @@ if(updateBell&&updateNotice){
   window.addEventListener("resize",positionUpdateNotice,{passive:true});
   window.addEventListener("orientationchange",positionUpdateNotice,{passive:true});
   updateDownloadButton?.addEventListener("click",()=>{
-    updateDownloadButton.textContent="Abrindo navegador...";
+    updateDownloadButton.textContent="Abrindo...";
     updateDownloadButton.removeAttribute("aria-busy");
-    if(updateNoticeText)updateNoticeText.textContent="O navegador será aberto para baixar o APK. Quando o download terminar, toque em AVOVAGLOBAL.apk para instalar por cima da versão atual.";
+    
   });
   // Ao voltar do navegador, o botão continua disponível e não fica preso em "Abrindo".
   window.addEventListener("pageshow",()=>{
