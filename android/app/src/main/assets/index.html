@@ -17,14 +17,14 @@
     </a>
     <button class="update-bell" id="updateBell" type="button" aria-label="Verificar atualizações" aria-expanded="false" title="Atualizações">🔔<span id="updateBellDot" class="update-bell-dot" hidden></span></button>
     <nav id="mainNav" aria-label="Menu principal">
-      <a href="#inicio">Início</a><a href="#significado">Significado</a><a href="#pilares">Pilares</a><a href="#avova-bem">AVOVA Bem</a><a class="bem-menu-request" href="#solicitar-ajuda-conta">Ajuda com uma conta</a><a class="bem-menu-volunteer" href="#quero-pagar-conta">Ajude a pagar uma conta</a><a href="#projetos">Projetos</a><a href="#participar">Participar</a><a href="#conta">Minha conta</a><a href="#participar">Contato</a>
+      <a href="#inicio">Início</a><a href="#pilares">Pilares</a><a href="#avova-bem">AVOVA Bem</a><a href="#solicitar-ajuda-conta">Ajuda com uma conta</a><a href="#quero-pagar-conta">Ajude a pagar uma conta</a><a href="#projetos">Projetos</a><a href="#conta">Minha conta</a><a href="#participar">Contato</a>
     </nav>
   </header>
 
   <aside class="update-notice" id="updateNotice" hidden aria-live="polite"><div><strong id="updateNoticeTitle">Atualizações do AVOVA GLOBAL</strong><p id="updateNoticeText">Verificando atualizações...</p><a id="updateDownloadButton" class="primary-btn" href="https://github.com/andrino0/AVOVAGLOBAL-APP/releases/latest/download/AVOVAGLOBAL.apk" hidden>Baixar atualização</a></div><button id="closeUpdateNotice" type="button" aria-label="Fechar aviso">×</button></aside>
   <div class="floating-menu" id="floating-menu">
     <nav class="floating-menu-panel" id="floating-menu-panel" aria-label="Menu flutuante">
-      <a href="#inicio">Início</a><a href="#significado">Significado</a><a href="#pilares">Pilares</a><a href="#avova-bem">AVOVA Bem</a><a href="#projetos">Projetos</a><a href="#participar">Participar</a><a href="#conta">Minha conta</a><a href="#participar">Contato</a>
+      <a href="#inicio">Início</a><a href="#pilares">Pilares</a><a href="#avova-bem">AVOVA Bem</a><a href="#solicitar-ajuda-conta" onclick="document.getElementById(\'solicitar-ajuda-conta\').open=true">Ajuda</a><a href="#quero-pagar-conta" onclick="document.getElementById(\'quero-pagar-conta\').open=true">Ajude</a><a href="#projetos">Projetos</a><a href="#conta">Minha conta</a><a href="#participar">Contato</a>
     </nav>
     <button class="floating-menu-toggle" id="floating-menu-toggle" type="button" aria-expanded="false" aria-controls="floating-menu-panel">MENU</button>
   </div>
@@ -45,8 +45,8 @@
       <div class="bem-quick-inner">
         <div class="bem-quick-heading"><span class="eyebrow">AVOVA BEM</span><h2>Solidariedade que aproxima pessoas.</h2><p>Escolha como deseja participar. Cada caminho leva à área correta dentro do aplicativo.</p></div>
         <div class="bem-quick-grid">
-          <a class="bem-quick-card bem-quick-request" href="#solicitar-ajuda-conta"><span class="bem-quick-icon" aria-hidden="true">♥</span><span class="bem-quick-label">PARA QUEM PRECISA</span><strong>Ajuda com uma conta</strong><span>Solicite apoio para uma conta de água ou energia e acompanhe a análise.</span><b>Solicitar ajuda <span aria-hidden="true">→</span></b></a>
-          <a class="bem-quick-card bem-quick-volunteer" href="#quero-pagar-conta"><span class="bem-quick-icon" aria-hidden="true">✦</span><span class="bem-quick-label">PARA QUEM QUER AJUDAR</span><strong>Ajude a pagar uma conta</strong><span>Cadastre-se como voluntário e ajude pagando diretamente à concessionária.</span><b>Quero ajudar <span aria-hidden="true">→</span></b></a>
+          <a class="bem-quick-card bem-quick-request" href="#solicitar-ajuda-conta" onclick="document.getElementById(\'solicitar-ajuda-conta\').open=true"><span class="bem-quick-icon" aria-hidden="true">♥</span><span class="bem-quick-label">PARA QUEM PRECISA</span><strong>Ajuda com uma conta</strong><span>Solicite apoio para uma conta de água ou energia e acompanhe a análise.</span><b>Solicitar ajuda <span aria-hidden="true">→</span></b></a>
+          <a class="bem-quick-card bem-quick-volunteer" href="#quero-pagar-conta" onclick="document.getElementById(\'quero-pagar-conta\').open=true"><span class="bem-quick-icon" aria-hidden="true">✦</span><span class="bem-quick-label">PARA QUEM QUER AJUDAR</span><strong>Ajude a pagar uma conta</strong><span>Cadastre-se como voluntário e ajude pagando diretamente à concessionária.</span><b>Quero ajudar <span aria-hidden="true">→</span></b></a>
         </div>
       </div>
     </section>
