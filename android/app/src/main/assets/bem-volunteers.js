@@ -27,7 +27,7 @@
   }
   async function loadClaimed(user) {
     const { data, error } = await supabaseClient.from(requestsTable)
-      .select("id,utility_type,amount,due_date,city,status,document_path")
+      .select("id,utility_type,amount,due_date,city,status,document_path,payment_code")
       .eq("claimed_by", user.id).in("status", ["claimed","paid"])
       .order("claimed_at", { ascending: false });
     if (error) throw error;
@@ -50,14 +50,14 @@
       const paymentButton = item.status === "claimed" ? '<p><button type="button" data-report-paid="' + escapeText(item.id) + '">Informar que paguei esta conta</button></p>' : "";
       return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
         escapeText(item.city) + " · Vencimento: " + due + " · " + (item.status === "paid" ? "Pagamento informado pelo voluntário" : "Aguardando pagamento") +
-        "</p>" + documentLink + paymentButton + "</div></article>";
+        "</p>" + (item.payment_code ? '<p><strong>Linha digitável:</strong> <span class="bem-payment-code">' + escapeText(item.payment_code) + '</span> <button type="button" data-copy-payment-code="' + escapeText(item.payment_code) + '">Copiar código</button></p>' : '<p class="bem-code-missing">Código da conta não informado; consulte o documento.</p>') + documentLink + paymentButton + "</div></article>";
     }));
     return cards.join("");
   }
   async function loadAvailable() {
     if (!available) return;
     const { data, error } = await supabaseClient.from(requestsTable)
-      .select("id,utility_type,amount,due_date,city")
+      .select("id,utility_type,amount,due_date,city,payment_code")
       .eq("status", "available").is("claimed_by", null)
       .order("created_at", { ascending: true });
     if (error) {
@@ -74,7 +74,8 @@
       const due = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
       return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
         escapeText(item.city) + " · Vencimento: " + due +
-        '</p><button type="button" data-claim-request="' + escapeText(item.id) + '">Quero assumir esta conta</button></div></article>';
+        (item.payment_code ? '</p><p><strong>Linha digitável:</strong> ' + escapeText(item.payment_code) + '</p>' : '</p><p>Código da conta não informado.</p>') +
+        '<button type="button" data-claim-request="' + escapeText(item.id) + '">Quero assumir esta conta</button></div></article>';
     }).join("");
   }
   async function loadAdminPanel(user) {
@@ -85,7 +86,7 @@
     const requestsBox = document.getElementById("bemAdminRequests");
     const [{ data: volunteers, error: volunteerError }, { data: requests, error: requestError }] = await Promise.all([
       supabaseClient.from(table).select("id,city,phone,details,created_at,status").eq("status","pending_review").order("created_at"),
-      supabaseClient.from(requestsTable).select("id,utility_type,amount,due_date,city,created_at").eq("status","pending_review").order("created_at")
+      supabaseClient.from(requestsTable).select("id,utility_type,amount,due_date,city,created_at,payment_code").eq("status","pending_review").order("created_at")
     ]);
     if (volunteerError) volunteerBox.textContent = "Não foi possível carregar cadastros pendentes.";
     else volunteerBox.innerHTML = volunteers?.length ? volunteers.map(v =>
@@ -100,6 +101,7 @@
       const due = r.due_date ? new Date(r.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
       return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
         escapeText(r.city) + ' · Vencimento: ' + due +
+        (r.payment_code ? '</p><p><strong>Linha digitável:</strong> ' + escapeText(r.payment_code) : '</p><p>Código não informado') +
         '</p><button type="button" data-release-request="' + escapeText(r.id) + '">Liberar para voluntários</button></div></article>';
     }).join("") : "<p>Nenhuma conta aguardando análise.</p>";
   }
@@ -232,6 +234,20 @@
     if (documentViewer) closeDocumentViewer(false);
   });
 
+  document.getElementById("bemClaimedRequests")?.addEventListener("click", async event => {
+    const copyButton = event.target.closest("[data-copy-payment-code]");
+    if (!copyButton) return;
+    const code = copyButton.dataset.copyPaymentCode;
+    try {
+      await navigator.clipboard.writeText(code);
+      copyButton.textContent = "Código copiado!";
+    } catch (_) {
+      const field = document.createElement("textarea");
+      field.value = code; document.body.appendChild(field); field.select();
+      const copied = document.execCommand("copy"); field.remove();
+      copyButton.textContent = copied ? "Código copiado!" : "Selecione o código para copiar";
+    }
+  });
   document.getElementById("bemClaimedRequests")?.addEventListener("click", async event => {
     const button = event.target.closest("[data-report-paid]");
     if (!button) return;
