@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - '**.js'
+      - '**.html'
+      - '**.css'
       - '.github/workflows/avova-pr-validation.yml'
   workflow_dispatch:
 
@@ -12,7 +14,7 @@ permissions:
   contents: read
 
 jobs:
-  javascript-syntax:
+  app-validation:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -21,5 +23,19 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Validate volunteer payment history script
-        run: node --check bem-volunteers.js
+      - name: Validate JavaScript syntax
+        run: |
+          node --check app.js
+          node --check bem.js
+          node --check bem-volunteers.js
+          node --check android/app/src/main/assets/app.js
+          node --check android/app/src/main/assets/bem.js
+          node --check android/app/src/main/assets/bem-volunteers.js
+      - name: Validate AVOVA Bem quick actions in web and Android
+        run: |
+          grep -q 'Ajuda com uma conta' index.html
+          grep -q 'Ajude a pagar uma conta' index.html
+          grep -q 'Ajuda com uma conta' android/app/src/main/assets/index.html
+          grep -q 'Ajude a pagar uma conta' android/app/src/main/assets/index.html
+          grep -q '.bem-quick-access' styles.css
+          grep -q '.bem-quick-access' android/app/src/main/assets/styles.css

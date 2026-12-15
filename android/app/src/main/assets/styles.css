@@ -899,3 +899,21 @@ body.app-auth-locked main{min-height:0!important}
   min-height:0!important;
   overflow:auto!important;
 }
+
+
+/* AVOVA Bem — atalhos destacados para solicitantes e voluntários */
+.bem-quick-access{padding:48px clamp(18px,6vw,84px);background:linear-gradient(125deg,#06264a,#0a3157);border-top:1px solid #1b5a88;border-bottom:1px solid #1b5a88}
+.bem-quick-inner{width:min(1100px,100%);margin:0 auto}
+.bem-quick-heading{text-align:center;margin:0 auto 24px;max-width:720px}
+.bem-quick-heading h2{font-size:clamp(25px,3.4vw,36px);line-height:1.15;margin:8px 0;color:#fff}
+.bem-quick-heading p{color:#c5d8e8;margin:0}
+.bem-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.bem-quick-card{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-height:225px;padding:24px;border:1px solid #42c5f588;border-radius:16px;background:linear-gradient(145deg,#0b3157,#082543);color:#eaf4ff;text-decoration:none;transition:transform .18s,border-color .18s,box-shadow .18s}
+.bem-quick-card:hover,.bem-quick-card:focus-visible{transform:translateY(-3px);border-color:#69c59a;box-shadow:0 12px 28px #0004;outline:none}
+.bem-quick-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#164b65;color:#69c59a;font-size:22px}
+.bem-quick-label{font-size:10px;letter-spacing:.12em;font-weight:800;color:#69c59a}
+.bem-quick-card strong{font-size:clamp(20px,2.5vw,26px);line-height:1.15;color:#fff}
+.bem-quick-card>span:not(.bem-quick-icon):not(.bem-quick-label){font-size:14px;line-height:1.5;color:#c5d8e8}
+.bem-quick-card b{margin-top:auto;color:#69c59a;font-size:14px}
+.bem-menu-request,.bem-menu-volunteer{border-color:#69c59a!important}
+@media(max-width:650px){.bem-quick-access{padding:38px 18px}.bem-quick-grid{grid-template-columns:1fr}.bem-quick-card{min-height:190px;padding:21px}}

@@ -28,7 +28,11 @@ document.addEventListener("pointerdown",event=>{
 document.addEventListener("keydown",event=>{
  if(event.key==="Escape")closeFloatingMenu();
 });
-window.addEventListener("scroll",updateFloatingMenu,{passive:true});
+function handleFloatingMenuScroll(){
+ if(floatingMenu?.classList.contains("open"))closeFloatingMenu();
+ updateFloatingMenu();
+}
+window.addEventListener("scroll",handleFloatingMenuScroll,{passive:true});
 window.addEventListener("resize",updateFloatingMenu);
 updateFloatingMenu();
 
