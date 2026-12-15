@@ -51,6 +51,9 @@ const updatePasswordForm=document.getElementById("updatePasswordForm");
 let supabaseClient=null;
 let recoveryMode=false;
 
+function normalizeAuthEmail(value){
+  return String(value||"").normalize("NFKC").replace(/[\\u200B-\\u200D\\uFEFF]/g,"").trim().toLowerCase();
+}
 function showMessage(message,type="info"){
   if(!authMessage)return;
   authMessage.textContent=message;
@@ -100,7 +103,7 @@ if(window.supabase?.createClient){
     const button=signupForm.querySelector('button[type="submit"]');
     button.disabled=true;showMessage("Criando sua conta...");
     const name=document.getElementById("signupName").value.trim();
-    const email=document.getElementById("signupEmail").value.trim();
+    const email=normalizeAuthEmail(document.getElementById("signupEmail").value);
     const password=document.getElementById("signupPassword").value;
     const {data,error}=await supabaseClient.auth.signUp({
       email,password,
@@ -116,7 +119,7 @@ if(window.supabase?.createClient){
     const button=loginForm.querySelector('button[type="submit"]');
     button.disabled=true;showMessage("Verificando seus dados...");
     const {data,error}=await supabaseClient.auth.signInWithPassword({
-      email:document.getElementById("loginEmail").value.trim(),
+      email:normalizeAuthEmail(document.getElementById("loginEmail").value),
       password:document.getElementById("loginPassword").value
     });
     button.disabled=false;
@@ -124,7 +127,7 @@ if(window.supabase?.createClient){
     setAuthView(data.user);showMessage("Login realizado com sucesso!","success");
   });
   document.getElementById("forgotPassword").addEventListener("click",async()=>{
-    const email=document.getElementById("loginEmail").value.trim();
+    const email=normalizeAuthEmail(document.getElementById("loginEmail").value);
     if(!email){showMessage("Digite seu e-mail no campo acima para receber o link de recuperação.","error");return;}
     showMessage("Enviando solicitação...");
     const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo:"https://andrino0.github.io/AVOVAGLOBAL-APP/"});
