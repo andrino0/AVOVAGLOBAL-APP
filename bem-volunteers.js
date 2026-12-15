@@ -192,15 +192,18 @@
   document.getElementById("bemClaimedRequests")?.addEventListener("click", async event => {
     const button = event.target.closest("[data-report-paid]");
     if (!button) return;
-    if (!confirm("Confirma que você pagou esta conta diretamente à concessionária?")) return;
+    if (!confirm("Confirma que você pagou esta conta que assumiu diretamente à concessionária? Confira o código de barras e o valor antes de confirmar.")) return;
     button.disabled = true;
     try {
+      const user = await getUser();
+      if (!user) throw new Error("Sua sessão expirou. Entre novamente para confirmar o pagamento.");
       const { data, error } = await supabaseClient.from(requestsTable)
         .update({status:"paid",paid_at:new Date().toISOString(),updated_at:new Date().toISOString()})
-        .eq("id",button.dataset.reportPaid).eq("status","claimed").select("id").maybeSingle();
+        .eq("id",button.dataset.reportPaid).eq("claimed_by",user.id).eq("status","claimed")
+        .select("id").maybeSingle();
       if (error) throw error;
-      if (!data) throw new Error("Não foi possível registrar. Atualize a tela e confira o status da conta.");
-      show("Pagamento informado! O solicitante verá a atualização na área Minhas solicitações.", "success");
+      if (!data) throw new Error("Esta conta não está mais aguardando pagamento ou não está vinculada ao seu voluntário. Atualize a tela e confira o status.");
+      show("Pagamento desta conta informado! A pessoa que solicitou ajuda verá a atualização em Minhas solicitações.", "success");
       await load();
     } catch (error) {
       show(error.message || String(error), "error");
