@@ -66,7 +66,7 @@ jobs:
           css = Path("android/app/src/main/assets/styles.css").read_text()
           compact = re.sub(r"\s+", "", css)
           checks = {
-              "botão do menu flutuante": "#floating-menu#floating-menu-toggle" in compact,
+              "botão do menu flutuante": "#floating-menu-toggle{" in compact and "#floating-menu.visible{display:flex!important" in compact,
               "botão circular": "border-radius:50%!important" in compact,
               "navegação superior mobile": "#mainNav{display:flex!important" in compact,
           }
