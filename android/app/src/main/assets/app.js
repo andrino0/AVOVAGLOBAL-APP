@@ -84,7 +84,7 @@ function setAuthTab(tab){
 }
 function friendlyError(error){
   const message=String(error?.message||"Ocorreu um erro. Tente novamente.");
-  if(/invalid login credentials/i.test(message))return "E-mail ou senha incorretos.";
+  if(/invalid login credentials/i.test(message))return "O servidor de autenticação recusou este acesso (invalid login credentials). O app enviou o e-mail normalizado; o erro foi registrado para diagnóstico.";
   if(/user already registered/i.test(message))return "Este e-mail já possui cadastro. Tente entrar.";
   if(/password should be at least/i.test(message))return "A senha precisa ter pelo menos 6 caracteres.";
   if(/email not confirmed/i.test(message))return "Confirme seu e-mail pelo link enviado antes de entrar.";
@@ -116,7 +116,7 @@ if(window.supabase?.createClient){
     const button=loginForm.querySelector('button[type="submit"]');
     button.disabled=true;showMessage("Verificando seus dados...");
     const {data,error}=await supabaseClient.auth.signInWithPassword({
-      email:document.getElementById("loginEmail").value.trim(),
+      email:document.getElementById("loginEmail").value.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g,"").trim().toLowerCase(),
       password:document.getElementById("loginPassword").value
     });
     button.disabled=false;
@@ -155,7 +155,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.5.2";
+const AVOVA_APP_VERSION="1.5.3";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
