@@ -33,6 +33,9 @@ function handleFloatingMenuScroll(){
  updateFloatingMenu();
 }
 window.addEventListener("scroll",handleFloatingMenuScroll,{passive:true});
+document.addEventListener("scroll",handleFloatingMenuScroll,{passive:true,capture:true});
+window.addEventListener("wheel",closeFloatingMenu,{passive:true});
+window.addEventListener("touchmove",closeFloatingMenu,{passive:true});
 window.addEventListener("resize",updateFloatingMenu);
 updateFloatingMenu();
 
