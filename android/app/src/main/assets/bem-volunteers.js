@@ -50,7 +50,7 @@
       const paymentButton = item.status === "claimed" ? '<p><button type="button" data-report-paid="' + escapeText(item.id) + '">Informar que paguei esta conta</button></p>' : "";
       return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
         escapeText(item.city) + " · Vencimento: " + due + " · " + (item.status === "paid" ? "Pagamento informado pelo voluntário" : "Aguardando pagamento") +
-        "</p>" + (item.payment_code ? '<p><strong>Linha digitável:</strong> <span class="bem-payment-code">' + escapeText(item.payment_code) + '</span> <button type="button" data-copy-payment-code="' + escapeText(item.payment_code) + '">Copiar código</button></p>' : '<p class="bem-code-missing">Código da conta não informado; consulte o documento.</p>') + (item.payment_pix ? '<p><strong>PIX copia e cola:</strong> <span class="bem-payment-code">' + escapeText(item.payment_pix) + '</span> <button type="button" data-copy-payment-pix="' + escapeText(item.payment_pix) + '">Copiar PIX</button></p>' : "") + documentLink + paymentButton + "</div></article>";
+        "</p>" + "<div class=\"bem-payment-warning\" role=\"alert\"><strong>Atenção antes de pagar:</strong> confira na conta original se o código de barras/linha digitável e o valor são exatamente iguais aos exibidos aqui. Se houver qualquer divergência, não pague por este código; confira o documento e peça orientação à equipe AVOVA.</div>" + (item.payment_code ? '<p><strong>Linha digitável:</strong> <span class="bem-payment-code">' + escapeText(item.payment_code) + '</span> <button type="button" data-copy-payment-code="' + escapeText(item.payment_code) + '">Copiar código</button></p>' : '<p class="bem-code-missing">Código da conta não informado; consulte o documento.</p>') + (item.payment_pix ? '<p><strong>PIX copia e cola:</strong> <span class="bem-payment-code">' + escapeText(item.payment_pix) + '</span> <button type="button" data-copy-payment-pix="' + escapeText(item.payment_pix) + '">Copiar PIX</button></p>' : "") + documentLink + paymentButton + "</div></article>";
     }));
     return cards.join("");
   }
@@ -74,6 +74,7 @@
       const due = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
       return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
         escapeText(item.city) + " · Vencimento: " + due +
+        "<div class=\"bem-payment-warning\" role=\"alert\"><strong>Atenção antes de pagar:</strong> confira na conta original se o código de barras/linha digitável e o valor são exatamente iguais aos exibidos aqui. Se houver qualquer divergência, não pague por este código; confira o documento e peça orientação à equipe AVOVA.</div>" +
         (item.payment_code ? '</p><p><strong>Linha digitável:</strong> <span class="bem-payment-code">' + escapeText(item.payment_code) + '</span> <button type="button" data-copy-payment-code="' + escapeText(item.payment_code) + '">Copiar código</button></p>' : '</p><p>Código da conta não informado.</p>') +
         (item.payment_pix ? '<p><strong>PIX copia e cola:</strong> <span class="bem-payment-code">' + escapeText(item.payment_pix) + '</span> <button type="button" data-copy-payment-pix="' + escapeText(item.payment_pix) + '">Copiar PIX</button></p>' : '') +
         '<button type="button" data-claim-request="' + escapeText(item.id) + '">Quero assumir esta conta</button></div></article>';
@@ -252,7 +253,7 @@
   document.getElementById("bemClaimedRequests")?.addEventListener("click", async event => {
     const button = event.target.closest("[data-report-paid]");
     if (!button) return;
-    if (!confirm("Confirma que você pagou esta conta diretamente à concessionária?")) return;
+    if (!confirm("Antes de confirmar: você conferiu na conta original se o código de barras/linha digitável e o valor estavam corretos e iguais aos dados usados no pagamento? Confirma que pagou diretamente à concessionária?")) return;
     button.disabled = true;
     try {
       const { data, error } = await supabaseClient.from(requestsTable)
