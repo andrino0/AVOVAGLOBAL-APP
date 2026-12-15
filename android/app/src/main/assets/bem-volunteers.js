@@ -27,7 +27,7 @@
   }
   async function loadClaimed(user) {
     const { data, error } = await supabaseClient.from(requestsTable)
-      .select("id,utility_type,amount,due_date,city,status,document_path,payment_code")
+      .select("id,utility_type,amount,due_date,city,status,document_path,payment_code,payment_pix")
       .eq("claimed_by", user.id).in("status", ["claimed","paid"])
       .order("claimed_at", { ascending: false });
     if (error) throw error;
@@ -50,14 +50,14 @@
       const paymentButton = item.status === "claimed" ? '<p><button type="button" data-report-paid="' + escapeText(item.id) + '">Informar que paguei esta conta</button></p>' : "";
       return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
         escapeText(item.city) + " · Vencimento: " + due + " · " + (item.status === "paid" ? "Pagamento informado pelo voluntário" : "Aguardando pagamento") +
-        "</p>" + (item.payment_code ? '<p><strong>Linha digitável:</strong> <span class="bem-payment-code">' + escapeText(item.payment_code) + '</span> <button type="button" data-copy-payment-code="' + escapeText(item.payment_code) + '">Copiar código</button></p>' : '<p class="bem-code-missing">Código da conta não informado; consulte o documento.</p>') + documentLink + paymentButton + "</div></article>";
+        "</p>" + "<div class=\"bem-payment-warning\" role=\"alert\"><strong>Atenção antes de pagar:</strong> confira na conta original se o código de barras/linha digitável e o valor são exatamente iguais aos exibidos aqui. Se houver qualquer divergência, não pague por este código; confira o documento e peça orientação à equipe AVOVA.</div>" + (item.payment_code ? '<p><strong>Linha digitável:</strong> <span class="bem-payment-code">' + escapeText(item.payment_code) + '</span> <button type="button" data-copy-payment-code="' + escapeText(item.payment_code) + '">Copiar código</button></p>' : '<p class="bem-code-missing">Código da conta não informado; consulte o documento.</p>') + (item.payment_pix ? '<p><strong>PIX copia e cola:</strong> <span class="bem-payment-code">' + escapeText(item.payment_pix) + '</span> <button type="button" data-copy-payment-pix="' + escapeText(item.payment_pix) + '">Copiar PIX</button></p>' : "") + documentLink + paymentButton + "</div></article>";
     }));
     return cards.join("");
   }
   async function loadAvailable() {
     if (!available) return;
     const { data, error } = await supabaseClient.from(requestsTable)
-      .select("id,utility_type,amount,due_date,city,payment_code")
+      .select("id,utility_type,amount,due_date,city,payment_code,payment_pix")
       .eq("status", "available").is("claimed_by", null)
       .order("created_at", { ascending: true });
     if (error) {
@@ -74,7 +74,9 @@
       const due = item.due_date ? new Date(item.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
       return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
         escapeText(item.city) + " · Vencimento: " + due +
+        "<div class=\"bem-payment-warning\" role=\"alert\"><strong>Atenção antes de pagar:</strong> confira na conta original se o código de barras/linha digitável e o valor são exatamente iguais aos exibidos aqui. Se houver qualquer divergência, não pague por este código; confira o documento e peça orientação à equipe AVOVA.</div>" +
         (item.payment_code ? '</p><p><strong>Linha digitável:</strong> <span class="bem-payment-code">' + escapeText(item.payment_code) + '</span> <button type="button" data-copy-payment-code="' + escapeText(item.payment_code) + '">Copiar código</button></p>' : '</p><p>Código da conta não informado.</p>') +
+        (item.payment_pix ? '<p><strong>PIX copia e cola:</strong> <span class="bem-payment-code">' + escapeText(item.payment_pix) + '</span> <button type="button" data-copy-payment-pix="' + escapeText(item.payment_pix) + '">Copiar PIX</button></p>' : '') +
         '<button type="button" data-claim-request="' + escapeText(item.id) + '">Quero assumir esta conta</button></div></article>';
     }).join("");
   }
@@ -235,23 +237,23 @@
   });
 
   document.addEventListener("click", async event => {
-    const copyButton = event.target.closest("[data-copy-payment-code]");
+    const copyButton = event.target.closest("[data-copy-payment-code], [data-copy-payment-pix]");
     if (!copyButton) return;
-    const code = copyButton.dataset.copyPaymentCode;
+    const code = copyButton.dataset.copyPaymentCode || copyButton.dataset.copyPaymentPix;
     try {
       await navigator.clipboard.writeText(code);
-      copyButton.textContent = "Código copiado!";
+      copyButton.textContent = copyButton.hasAttribute("data-copy-payment-pix") ? "PIX copiado!" : "Código copiado!";
     } catch (_) {
       const field = document.createElement("textarea");
       field.value = code; document.body.appendChild(field); field.select();
       const copied = document.execCommand("copy"); field.remove();
-      copyButton.textContent = copied ? "Código copiado!" : "Selecione o código para copiar";
+      copyButton.textContent = copied ? (copyButton.hasAttribute("data-copy-payment-pix") ? "PIX copiado!" : "Código copiado!") : "Selecione o código para copiar";
     }
   });
   document.getElementById("bemClaimedRequests")?.addEventListener("click", async event => {
     const button = event.target.closest("[data-report-paid]");
     if (!button) return;
-    if (!confirm("Confirma que você pagou esta conta diretamente à concessionária?")) return;
+    if (!confirm("Antes de confirmar: você conferiu na conta original se o código de barras/linha digitável e o valor estavam corretos e iguais aos dados usados no pagamento? Confirma que pagou diretamente à concessionária?")) return;
     button.disabled = true;
     try {
       const { data, error } = await supabaseClient.from(requestsTable)

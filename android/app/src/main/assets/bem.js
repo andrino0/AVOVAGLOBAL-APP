@@ -77,6 +77,8 @@
       const allowed = ["application/pdf", "image/jpeg", "image/png"];
       if (!allowed.includes(file.type)) throw new Error("Envie somente PDF, JPG ou PNG.");
       if (file.size > 8 * 1024 * 1024) throw new Error("O arquivo deve ter no máximo 8 MB.");
+      const paymentCode = document.getElementById("bemPaymentCode").value.replace(/\D/g, "");
+      if (!paymentCode) throw new Error("Informe o código de barras ou a linha digitável da conta. Esse dado é obrigatório.");
       const amount = Number(document.getElementById("bemAmount").value);
       if (!Number.isFinite(amount) || amount <= 0) throw new Error("Informe um valor válido para a conta.");
       const requestId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
@@ -94,7 +96,8 @@
         due_date: document.getElementById("bemDueDate").value,
         city: document.getElementById("bemCity").value.trim(),
         description: document.getElementById("bemDescription").value.trim() || null,
-        payment_code: document.getElementById("bemPaymentCode").value.replace(/\D/g, "") || null,
+        payment_code: paymentCode,
+        payment_pix: document.getElementById("bemPaymentPix").value.trim() || null,
         document_path: uploadedPath,
         status: "pending_review"
       };

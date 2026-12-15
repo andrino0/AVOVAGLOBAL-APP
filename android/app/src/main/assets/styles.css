@@ -836,3 +836,66 @@ body.app-auth-locked main{min-height:0!important}
 .bem-viewer-fallback{padding:12px;text-align:center}
 .bem-viewer-fallback a{color:#42C5F5;font-weight:700}
 .bem-viewer-error{padding:24px;text-align:center;color:#ffb4b4}
+
+
+/* AVOVA Bem — margem superior extra para o botão Voltar em telas Android com recorte */
+.bem-document-viewer{
+  box-sizing:border-box;
+  padding-top:max(env(safe-area-inset-top,0px),28px)!important;
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+.bem-document-toolbar{
+  box-sizing:border-box;
+  flex:0 0 auto;
+  min-height:66px;
+  padding:10px 14px;
+  padding-top:max(10px,env(safe-area-inset-top,0px));
+}
+.bem-document-toolbar button{
+  flex:0 0 auto;
+  min-height:44px;
+  line-height:1.2;
+  white-space:nowrap;
+}
+
+
+/* Ajuste robusto do visualizador: reserva espaço físico para status bar/notch */
+.bem-document-viewer{
+  position:fixed!important;
+  inset:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  overflow:hidden!important;
+  padding:0!important;
+}
+.bem-document-toolbar{
+  position:relative!important;
+  z-index:2!important;
+  display:flex!important;
+  align-items:center!important;
+  flex:0 0 auto!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-height:104px!important;
+  padding:52px 14px 10px!important;
+  gap:12px!important;
+}
+.bem-document-toolbar button{
+  display:inline-flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  position:relative!important;
+  flex:0 0 auto!important;
+  min-height:44px!important;
+  margin:0!important;
+  padding:8px 14px!important;
+  line-height:1.25!important;
+  white-space:nowrap!important;
+  overflow:visible!important;
+  transform:none!important;
+}
+.bem-document-content{
+  flex:1 1 auto!important;
+  min-height:0!important;
+  overflow:auto!important;
+}
