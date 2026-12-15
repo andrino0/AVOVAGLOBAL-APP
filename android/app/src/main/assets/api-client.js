@@ -1,7 +1,7 @@
 // Cliente único da API AVOVA. A URL é definida em api-config.js.
 (() => {
  const TOKEN_KEY="avova_api_token";
- const base=String(window.AVOVA_API_URL||"").trim().replace(/\\/$/,"");
+ const base=String(window.AVOVA_API_URL||"").trim().replace(/\/+$/, "");
  async function request(path,options={}){if(!base)throw new Error("Servidor AVOVA ainda não foi publicado/configurado. Seus dados não foram enviados.");const headers=new Headers(options.headers||{}),token=localStorage.getItem(TOKEN_KEY);if(token)headers.set("Authorization","Bearer "+token);if(options.body&&!(options.body instanceof FormData)&&!headers.has("content-type"))headers.set("content-type","application/json");const response=await fetch(base+path,{...options,headers});const type=response.headers.get("content-type")||"",data=type.includes("application/json")?await response.json():null;if(!response.ok)throw new Error(data?.error||"Falha ao comunicar com o servidor AVOVA ("+response.status+").");return data;}
  window.avovaApi={base,request,get token(){return localStorage.getItem(TOKEN_KEY)||"";},setToken(v){if(v)localStorage.setItem(TOKEN_KEY,v);else localStorage.removeItem(TOKEN_KEY);},async me(){return request("/auth/me");},async signup(p){const r=await request("/auth/signup",{method:"POST",body:JSON.stringify(p)});this.setToken(r.token);return r.user;},async login(p){const r=await request("/auth/login",{method:"POST",body:JSON.stringify(p)});this.setToken(r.token);return r.user;},async logout(){try{await request("/auth/logout",{method:"POST"});}finally{this.setToken("");}},async fileUrl(id){return base+"/bem/files/"+encodeURIComponent(id);}};
 })();
