@@ -22,3 +22,15 @@ Backend próprio em Cloudflare Workers + D1 + R2. O navegador e o APK devem cham
 - Não existe migração automática de senhas do antigo provedor. Usuários existentes precisarão criar senha nova/recuperar acesso depois de serem importados por um processo administrativo verificado.
 - O Worker ainda precisa de endurecimento operacional antes de produção: rate limiting/WAF, auditoria administrativa, teste de concorrência, backup D1/R2 e fluxo de provisionamento inicial do administrador.
 - Este diretório é a base do backend; não publicar o app apontando para ele até concluir a integração dos três módulos de frontend e os testes de ponta a ponta.
+
+## Provisionamento automatizado sem cobrança
+
+O workflow `.github/workflows/avova-cloudflare-bootstrap.yml` pode criar/reutilizar o D1 `avova-db`, criar o bucket R2 `avova-private-files`, aplicar as migrations e publicar o Worker. Ele é disparado manualmente em GitHub Actions.
+
+Antes, o responsável da conta precisa cadastrar em **Settings → Secrets and variables → Actions** do repositório:
+- `CLOUDFLARE_API_TOKEN`: token de API limitado à conta AVOVA com permissões de edição de Workers Scripts, D1 e R2 Storage.
+- `CLOUDFLARE_ACCOUNT_ID`: identificador da conta Cloudflare.
+
+Depois, executar **Actions → AVOVA Cloudflare bootstrap and deploy → Run workflow**. Não colocar token em arquivos, commits, mensagens ou capturas de tela. O workflow não cria cobrança nem ativa plano pago; a disponibilidade/limites gratuitos dependem das condições da conta Cloudflare.
+
+A recuperação de senha por e-mail permanece desativada até configurar os secrets `RESEND_API_KEY` e `MAIL_FROM` com um remetente verificado no Resend. Sem eles, cadastro/login e AVOVA Bem podem ser implantados, mas redefinição de senha por e-mail não estará pronta.
