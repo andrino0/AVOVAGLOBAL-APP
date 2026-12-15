@@ -60,9 +60,21 @@ jobs:
           test -n "$JS_VERSION"
           test "$GRADLE_VERSION" = "$JS_VERSION"
           test "$MANIFEST_VERSION" = "$JS_VERSION"
-          grep -Fq '#floating-menu #floating-menu-toggle' android/app/src/main/assets/styles.css
-          grep -Fq 'border-radius:50%!important' android/app/src/main/assets/styles.css
-          grep -Fq '#mainNav{display:flex!important' android/app/src/main/assets/styles.css
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          css = Path("android/app/src/main/assets/styles.css").read_text()
+          compact = re.sub(r"\\s+", "", css)
+          checks = {
+              "botão do menu flutuante": "#floating-menu#floating-menu-toggle" in compact,
+              "botão circular": "border-radius:50%!important" in compact,
+              "navegação superior mobile": "#mainNav{display:flex!important" in compact,
+          }
+          for label, ok in checks.items():
+              print(f"{label}: {'OK' if ok else 'FALHOU'}")
+          if not all(checks.values()):
+              raise SystemExit("Falha na validação das regras visuais mobile.")
+          PY
           echo "Versão e regras de navegação mobile conferidas: $JS_VERSION"
       - name: Restore permanent signing key
         env:
