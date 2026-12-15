@@ -116,7 +116,7 @@ if(window.supabase?.createClient){
     const button=loginForm.querySelector('button[type="submit"]');
     button.disabled=true;showMessage("Verificando seus dados...");
     const {data,error}=await supabaseClient.auth.signInWithPassword({
-      email:document.getElementById("loginEmail").value.normalize("NFKC").replace(/[\u200B-\u200D\uFEFF]/g,"").trim().toLowerCase(),
+      email:document.getElementById("loginEmail").value.trim(),
       password:document.getElementById("loginPassword").value
     });
     button.disabled=false;
