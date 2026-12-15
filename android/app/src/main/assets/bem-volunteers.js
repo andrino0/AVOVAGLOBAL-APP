@@ -38,7 +38,8 @@
         const { data: signed, error: signedError } = await supabaseClient.storage
           .from("avova-bem-private").createSignedUrl(item.document_path, 600);
         if (!signedError && signed?.signedUrl) {
-          documentLink = '<p><a href="' + escapeText(signed.signedUrl) + '" target="_blank" rel="noopener">Abrir conta (link privado por 10 minutos)</a></p>';
+          const docType = String(item.document_path).split(".").pop().toLowerCase();
+          documentLink = '<p><button type="button" class="bem-open-document" data-open-document="' + escapeText(signed.signedUrl) + '" data-document-type="' + escapeText(docType) + '">Abrir conta</button> <small>Documento privado · link válido por 10 minutos</small></p>';
         } else {
           documentLink = "<p>Documento reservado; não foi possível gerar o link agora.</p>";
         }
@@ -189,6 +190,48 @@
       submit.disabled = false;
     }
   });
+  // Visualizador privado de contas: abre imagens/PDF em uma tela interna com retorno explícito.
+  let documentViewer = null;
+  function closeDocumentViewer(updateHistory = true) {
+    if (!documentViewer) return;
+    documentViewer.remove();
+    documentViewer = null;
+    if (updateHistory && history.state?.avovaDocumentViewer) history.back();
+  }
+  function openDocumentViewer(url, type) {
+    closeDocumentViewer(false);
+    const isPdf = type === "pdf";
+    const content = isPdf
+      ? '<iframe title="Documento da conta" src="' + escapeText(url) + '" style="width:100%;height:calc(100% - 64px);border:0;background:#fff"></iframe><p class="bem-viewer-fallback"><a href="' + escapeText(url) + '" target="_blank" rel="noopener">Se o PDF não aparecer, abrir em nova aba</a></p>'
+      : '<img alt="Imagem da conta" src="' + escapeText(url) + '" style="display:block;max-width:100%;max-height:calc(100% - 76px);object-fit:contain;margin:12px auto;background:#fff">';
+    documentViewer = document.createElement("div");
+    documentViewer.className = "bem-document-viewer";
+    documentViewer.setAttribute("role", "dialog");
+    documentViewer.setAttribute("aria-modal", "true");
+    documentViewer.innerHTML = '<div class="bem-document-toolbar"><button type="button" data-close-document>← Voltar</button><strong>Documento da conta</strong></div><div class="bem-document-content">' + content + '</div>';
+    document.body.appendChild(documentViewer);
+    if (!isPdf) {
+      const image = documentViewer.querySelector("img");
+      image.addEventListener("error", () => {
+        const area = documentViewer?.querySelector(".bem-document-content");
+        if (area) area.innerHTML = '<p class="bem-viewer-error">Não foi possível exibir a imagem. Gere um novo link e tente novamente.</p>';
+      }, { once: true });
+    }
+    history.pushState({ avovaDocumentViewer: true }, "");
+  }
+  document.addEventListener("click", event => {
+    const openButton = event.target.closest("[data-open-document]");
+    if (openButton) {
+      event.preventDefault();
+      openDocumentViewer(openButton.dataset.openDocument, openButton.dataset.documentType);
+      return;
+    }
+    if (event.target.closest("[data-close-document]")) closeDocumentViewer();
+  });
+  window.addEventListener("popstate", () => {
+    if (documentViewer) closeDocumentViewer(false);
+  });
+
   document.getElementById("bemClaimedRequests")?.addEventListener("click", async event => {
     const button = event.target.closest("[data-report-paid]");
     if (!button) return;
