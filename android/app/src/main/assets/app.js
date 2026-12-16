@@ -166,10 +166,30 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.5.14";
+const AVOVA_APP_VERSION="1.5.15";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
+const alignUpdateBellWithLogo=()=>{
+  if(!pageHeader||!updateBell||!window.matchMedia("(max-width: 800px)").matches)return;
+  const brand=pageHeader.querySelector(".brand");
+  if(!brand)return;
+  const centeredTop=brand.offsetTop+(brand.offsetHeight-updateBell.offsetHeight)/2;
+  updateBell.style.setProperty("top",Math.round(centeredTop)+"px","important");
+  updateBell.style.setProperty("transform","none","important");
+};
+if(updateBell&&pageHeader){
+  const scheduleBellAlignment=()=>requestAnimationFrame(alignUpdateBellWithLogo);
+  scheduleBellAlignment();
+  window.addEventListener("resize",scheduleBellAlignment);
+  window.addEventListener("pageshow",scheduleBellAlignment);
+  if("ResizeObserver" in window){
+    const bellAlignmentObserver=new ResizeObserver(scheduleBellAlignment);
+    bellAlignmentObserver.observe(pageHeader);
+    const brand=pageHeader.querySelector(".brand");
+    if(brand)bellAlignmentObserver.observe(brand);
+  }
+}
 const updateNoticeTitle=document.getElementById("updateNoticeTitle");
 const updateNoticeText=document.getElementById("updateNoticeText");
 const updateDownloadButton=document.getElementById("updateDownloadButton");
