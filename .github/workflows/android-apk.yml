@@ -6,7 +6,7 @@ on:
       release_tag:
         description: 'Tag da versão oficial'
         required: true
-        default: 'v1.5.16'
+        default: 'v1.5.17'
   push:
     branches:
       - main
@@ -49,6 +49,8 @@ jobs:
 
       - name: Validate Android JavaScript syntax
         run: node --check android/app/src/main/assets/app.js
+          node --check bem-volunteers.js
+          node --check android/app/src/main/assets/bem-volunteers.js
 
       - name: Validate Android version and mobile menu
         shell: bash
@@ -58,6 +60,8 @@ jobs:
           GRADLE_VERSION="$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" android/app/build.gradle | head -n1)"
           MANIFEST_VERSION="$(python3 -c 'import json; print(json.load(open("app-update.json"))["version"])')"
           test -n "$JS_VERSION"
+          grep -q "status: \"approved\"" android/app/src/main/assets/bem-volunteers.js
+          grep -q "avova_bem_auto_approve_volunteer" supabase/migrations/20261216010000_avova_bem_auto_approve_volunteers.sql
           test "$GRADLE_VERSION" = "$JS_VERSION"
           test "$MANIFEST_VERSION" = "$JS_VERSION"
           python3 - <<'PY'
@@ -107,7 +111,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/avova-signature.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/avova-badging.txt
-          grep -q "package: name='org.avovaglobal.app' versionCode='62' versionName='1.5.16'" /tmp/avova-badging.txt
+          grep -q "package: name='org.avovaglobal.app' versionCode='63' versionName='1.5.17'" /tmp/avova-badging.txt
           CURRENT_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' /tmp/avova-signature.txt)"
           test -n "$CURRENT_CERT"
           echo "APK package/version and signer certificate: $CURRENT_CERT"
@@ -126,7 +130,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$OLD_APK" | tee /tmp/avova-old-badging.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$NEW_APK" | tee /tmp/avova-new-badging.txt
           grep -q "package: name='org.avovaglobal.app' versionCode='54' versionName='1.5.8'" /tmp/avova-old-badging.txt
-          grep -q "package: name='org.avovaglobal.app' versionCode='62' versionName='1.5.16'" /tmp/avova-new-badging.txt
+          grep -q "package: name='org.avovaglobal.app' versionCode='63' versionName='1.5.17'" /tmp/avova-new-badging.txt
           OLD_CERT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$OLD_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}')"
           NEW_CERT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$NEW_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}')"
           test -n "$OLD_CERT"
@@ -167,8 +171,8 @@ jobs:
       - name: Publish official APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || 'v1.5.16' }}
-          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.5.16' }}
+          tag_name: ${{ inputs.release_tag || 'v1.5.17' }}
+          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.5.17' }}
           target_commitish: main
           files: android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
           make_latest: true

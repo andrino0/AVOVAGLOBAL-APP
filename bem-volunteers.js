@@ -9,7 +9,7 @@
   const table = "avova_bem_volunteers";
   const requestsTable = "avova_bem_requests";
   const labels = {
-    pending_review: "Cadastro recebido — aguardando análise",
+    pending_review: "Cadastro recebido — ativação automática em andamento",
     approved: "Cadastro aprovado",
     paused: "Cadastro pausado"
   };
@@ -141,7 +141,7 @@
       if (error) throw error;
       if (!data?.length) {
         status.textContent = "Você ainda não possui cadastro de voluntário.";
-        if (available) available.textContent = "Cadastre-se e aguarde a aprovação para visualizar contas disponíveis.";
+        if (available) available.textContent = "Conclua seu cadastro para ter acesso automático às contas disponíveis.";
         return;
       }
       const item = data[0];
@@ -154,7 +154,7 @@
       } else if (available) {
         available.textContent = item.status === "paused"
           ? "Seu cadastro está pausado. Entre em contato com a equipe AVOVA."
-          : "Seu cadastro será analisado pela equipe. As oportunidades aparecem aqui após a aprovação.";
+          : "Seu cadastro está aguardando a ativação automática. Atualize a tela em instantes.";
       }
     } catch (error) {
       status.textContent = "Não foi possível consultar seu cadastro: " + (error.message || error);
@@ -184,11 +184,11 @@
       if (existing?.length) throw new Error("Seu cadastro de voluntário já está registrado. Consulte o status abaixo.");
       const { error } = await supabaseClient.from(table).insert({
         user_id: user.id, city, phone: phone || null,
-        details: details || null, status: "pending_review"
+        details: details || null, status: "approved"
       });
       if (error) throw error;
       form.reset();
-      show("Cadastro recebido! Aguarde a análise da equipe AVOVA.", "success");
+      show("Cadastro concluído! Você foi aprovado automaticamente e já pode acessar as contas disponíveis.", "success");
       await load();
     } catch (error) {
       const raw = String(error?.message || error);
