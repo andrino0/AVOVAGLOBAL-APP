@@ -1,6 +1,6 @@
 {
-  "version": "1.5.14",
+  "version": "1.5.15",
   "title": "Atualização disponível",
-  "message": "A versão 1.5.14 corrige a centralização dos cartões de acesso rápido, da seção de contato e de textos auxiliares em TVs e computadores.",
-  "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.5.14/AVOVAGLOBAL.apk"
+  "message": "A versão 1.5.15 alinha o sino de atualizações ao centro da logomarca no cabeçalho do aplicativo.",
+  "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.5.15/AVOVAGLOBAL.apk"
 }
