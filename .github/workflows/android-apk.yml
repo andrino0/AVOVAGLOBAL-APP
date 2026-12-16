@@ -115,8 +115,8 @@ jobs:
         run: |
           set -euo pipefail
           APK="android/app/build/outputs/apk/release/app-release.apk"
-          EXPECTED_VERSION="$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" android/app/build.gradle | head -n1)"
-          EXPECTED_CODE="$(sed -n 's/.*versionCode \\([0-9][0-9]*\\).*/\\1/p' android/app/build.gradle | head -n1)"
+          EXPECTED_VERSION="$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" android/app/build.gradle | head -n1)"
+          EXPECTED_CODE="$(sed -n 's/.*versionCode \([0-9][0-9]*\).*/\1/p' android/app/build.gradle | head -n1)"
           unzip -t "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/avova-signature.txt
@@ -132,8 +132,8 @@ jobs:
           set -euo pipefail
           OLD_APK="$RUNNER_TEMP/AVOVAGLOBAL-1.5.8.apk"
           NEW_APK="android/app/build/outputs/apk/release/app-release.apk"
-          EXPECTED_VERSION="$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" android/app/build.gradle | head -n1)"
-          EXPECTED_CODE="$(sed -n 's/.*versionCode \\([0-9][0-9]*\\).*/\\1/p' android/app/build.gradle | head -n1)"
+          EXPECTED_VERSION="$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" android/app/build.gradle | head -n1)"
+          EXPECTED_CODE="$(sed -n 's/.*versionCode \([0-9][0-9]*\).*/\1/p' android/app/build.gradle | head -n1)"
           curl --fail --location --silent --show-error "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.5.8/AVOVAGLOBAL.apk" --output "$OLD_APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$OLD_APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$NEW_APK"
