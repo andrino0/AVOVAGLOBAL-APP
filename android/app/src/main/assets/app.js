@@ -67,7 +67,7 @@ function showMessage(message,type="info"){
   authMessage.textContent=message;
   authMessage.className="auth-message "+type;
 }
-function setAuthView(user){
+function setAuthView(user,{scrollToTop=false}={}){
   if(!authSignedOut||!authSignedIn)return;
   authSignedOut.hidden=!!user;
   authSignedIn.hidden=!user;
@@ -78,11 +78,11 @@ function setAuthView(user){
     document.getElementById("signedInName").textContent=name;
     document.getElementById("signedInEmail").textContent=user.email||"";
     closeFloatingMenu();
-    window.scrollTo(0,0);
+    if(scrollToTop)window.scrollTo(0,0);
     updateFloatingMenu();
   }else{
     closeFloatingMenu();
-    window.scrollTo(0,0);
+    if(scrollToTop)window.scrollTo(0,0);
   }
 }
 function setAuthTab(tab){
@@ -119,7 +119,7 @@ if(window.supabase?.createClient){
     });
     button.disabled=false;
     if(error){showMessage(friendlyError(error),"error");return;}
-    if(data.session){setAuthView(data.user);showMessage("Cadastro realizado. Você já está conectado(a).","success");}
+    if(data.session){setAuthView(data.user,{scrollToTop:true});showMessage("Cadastro realizado. Você já está conectado(a).","success");}
     else{showMessage("Cadastro iniciado! Confira sua caixa de entrada e confirme seu e-mail para ativar a conta.","success");signupForm.reset();}
   });
   loginForm.addEventListener("submit",async event=>{
@@ -132,7 +132,7 @@ if(window.supabase?.createClient){
     });
     button.disabled=false;
     if(error){console.warn("AVOVA Auth login recusado:",{code:error.code||null,status:error.status||null,message:error.message||null});showMessage(friendlyError(error),"error");return;}
-    setAuthView(data.user);showMessage("Login realizado com sucesso!","success");
+    setAuthView(data.user,{scrollToTop:true});showMessage("Login realizado com sucesso!","success");
   });
   document.getElementById("forgotPassword").addEventListener("click",async()=>{
     const email=normalizeAuthEmail(document.getElementById("loginEmail").value);
@@ -153,7 +153,7 @@ if(window.supabase?.createClient){
   document.getElementById("logoutButton").addEventListener("click",async()=>{
     const {error}=await supabaseClient.auth.signOut();
     if(error){showMessage(friendlyError(error),"error");return;}
-    setAuthView(null);setAuthTab("login");showMessage("Você saiu da sua conta.","success");
+    setAuthView(null,{scrollToTop:true});setAuthTab("login");showMessage("Você saiu da sua conta.","success");
   });
   supabaseClient.auth.onAuthStateChange((event,session)=>{
     if(event==="PASSWORD_RECOVERY"){recoveryMode=true;setAuthView(session?.user||null);updatePasswordForm.hidden=false;showMessage("Defina sua nova senha abaixo.");}
@@ -166,7 +166,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.5.15";
+const AVOVA_APP_VERSION="1.5.16";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -329,4 +329,61 @@ if(updateBell&&updateNotice){
     window.visualViewport.addEventListener("resize",()=>setTimeout(keepAuthFieldVisible,80),{passive:true});
     window.visualViewport.addEventListener("scroll",()=>setTimeout(keepAuthFieldVisible,80),{passive:true});
   }
+})();
+
+
+// Preserva a posição e os campos preenchidos ao alternar para outro aplicativo.
+// Senhas e arquivos não são armazenados; o estado fica somente nesta sessão da WebView.
+(function(){
+  const STATE_KEY="avova_app_view_state_v1";
+  let saveQueued=false;
+  function collectState(){
+    const fields=[];
+    document.querySelectorAll("input,textarea,select").forEach((field,index)=>{
+      const type=(field.type||"").toLowerCase();
+      if(type==="password"||type==="file"||type==="button"||type==="submit"||type==="reset")return;
+      if(!field.id&&!field.name)return;
+      const item={key:field.id||field.name,index,tag:field.tagName,type};
+      if(type==="checkbox"||type==="radio")item.checked=field.checked;
+      else item.value=field.value;
+      fields.push(item);
+    });
+    try{
+      sessionStorage.setItem(STATE_KEY,JSON.stringify({savedAt:Date.now(),x:window.scrollX,y:window.scrollY,fields}));
+    }catch(error){}
+  }
+  function queueSave(){
+    if(saveQueued)return;
+    saveQueued=true;
+    requestAnimationFrame(()=>{saveQueued=false;collectState();});
+  }
+  function restoreState(){
+    let saved;
+    try{saved=JSON.parse(sessionStorage.getItem(STATE_KEY)||"null");}catch(error){return;}
+    if(!saved||Date.now()-Number(saved.savedAt||0)>12*60*60*1000)return;
+    (saved.fields||[]).forEach(item=>{
+      let field=item.key?document.getElementById(item.key):null;
+      if(!field){
+        const candidates=Array.from(document.querySelectorAll("input,textarea,select")).filter(el=>(el.id||el.name)==item.key);
+        field=candidates[0]||null;
+      }
+      if(!field||field.type==="password"||field.type==="file")return;
+      if(item.type==="checkbox"||item.type==="radio")field.checked=!!item.checked;
+      else if(typeof item.value==="string")field.value=item.value;
+    });
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(Number.isFinite(Number(saved.y)))window.scrollTo({left:Number(saved.x)||0,top:Number(saved.y),behavior:"instant"});
+      updateFloatingMenu();
+    }));
+  }
+  window.addEventListener("scroll",queueSave,{passive:true});
+  document.addEventListener("input",queueSave,true);
+  document.addEventListener("change",queueSave,true);
+  window.addEventListener("pagehide",collectState);
+  document.addEventListener("visibilitychange",()=>{
+    if(document.visibilityState==="hidden")collectState();
+  });
+  window.addEventListener("pageshow",event=>{if(event.persisted)restoreState();});
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",restoreState,{once:true});
+  else restoreState();
 })();
