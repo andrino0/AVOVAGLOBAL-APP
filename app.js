@@ -86,7 +86,7 @@ function setAuthTab(tab){
 }
 function friendlyError(error){
   const message=String(error?.message||"Ocorreu um erro. Tente novamente.");
-  if(/invalid login credentials/i.test(message))return "E-mail ou senha incorretos.";
+  if(/invalid login credentials/i.test(message))return "E-mail ou senha não conferem. Use o mesmo e-mail e a senha cadastrados no AVOVA GLOBAL. Se o acesso funcionar em outro dispositivo e falhar aqui, informe este erro ao suporte.";
   if(/user already registered/i.test(message))return "Este e-mail já possui cadastro. Tente entrar.";
   if(/password should be at least/i.test(message))return "A senha precisa ter pelo menos 6 caracteres.";
   if(/email not confirmed/i.test(message))return "Confirme seu e-mail pelo link enviado antes de entrar.";
@@ -94,7 +94,14 @@ function friendlyError(error){
   return message;
 }
 if(window.supabase?.createClient){
-  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY);
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
+    auth:{
+      autoRefreshToken:true,
+      persistSession:true,
+      detectSessionInUrl:true,
+      storage:window.localStorage
+    }
+  });
   document.getElementById("showSignup").addEventListener("click",()=>setAuthTab("signup"));
   document.getElementById("showLogin").addEventListener("click",()=>setAuthTab("login"));
   signupForm.addEventListener("submit",async event=>{
@@ -157,7 +164,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.5.0";
+const AVOVA_APP_VERSION="1.6.0";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
