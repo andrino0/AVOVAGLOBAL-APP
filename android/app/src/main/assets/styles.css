@@ -963,3 +963,109 @@ footer small:last-child{
     transform:none!important;
   }
 }
+
+
+/* AVOVA GLOBAL 1.5.13 — conteúdo do aplicativo centralizado em todas as telas. */
+body.app-auth-locked main,
+body.app-authenticated main{ text-align:center!important; }
+body.app-auth-locked main .hero-content,
+body.app-authenticated main .hero-content,
+body.app-auth-locked main .section-heading,
+body.app-authenticated main .section-heading,
+body.app-auth-locked main .bem-quick-heading,
+body.app-authenticated main .bem-quick-heading,
+body.app-auth-locked main .pelotas-panel,
+body.app-authenticated main .pelotas-panel,
+body.app-auth-locked main .bem-notice,
+body.app-authenticated main .bem-notice,
+body.app-auth-locked main .bem-private-note,
+body.app-authenticated main .bem-private-note{
+  text-align:center!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+}
+body.app-auth-locked main .hero-grid,
+body.app-authenticated main .hero-grid{
+  justify-items:center!important;
+  text-align:center!important;
+}
+body.app-auth-locked main .hero-content,
+body.app-authenticated main .hero-content{ margin-left:auto!important;margin-right:auto!important; }
+body.app-auth-locked main .hero-actions,
+body.app-authenticated main .hero-actions{ justify-content:center!important; }
+body.app-auth-locked main .hero-image,
+body.app-authenticated main .hero-image{ margin-left:auto!important;margin-right:auto!important; }
+body.app-auth-locked main .hero-image img,
+body.app-authenticated main .hero-image img,
+body.app-auth-locked main .project-card img,
+body.app-authenticated main .project-card img{
+  display:block!important;margin-left:auto!important;margin-right:auto!important;object-position:center!important;
+}
+body.app-auth-locked main .pillar,
+body.app-authenticated main .pillar,
+body.app-auth-locked main .project-card,
+body.app-authenticated main .project-card,
+body.app-auth-locked main .meaning-card,
+body.app-authenticated main .meaning-card,
+body.app-auth-locked main .bem-card,
+body.app-authenticated main .bem-card,
+body.app-auth-locked main .commitment-grid article,
+body.app-authenticated main .commitment-grid article{
+  text-align:center!important;align-items:center!important;
+}
+body.app-auth-locked main .pillar-detail ul,
+body.app-authenticated main .pillar-detail ul{
+  display:inline-block!important;text-align:center!important;padding:0!important;list-style-position:inside!important;
+}
+body.app-auth-locked main .pillar-detail>a,
+body.app-authenticated main .pillar-detail>a{ margin-left:auto!important;margin-right:auto!important; }
+body.app-auth-locked main .bem-grid,
+body.app-authenticated main .bem-grid,
+body.app-auth-locked main .pillar-grid,
+body.app-authenticated main .pillar-grid,
+body.app-auth-locked main .meaning-grid,
+body.app-authenticated main .meaning-grid,
+body.app-auth-locked main .project-grid,
+body.app-authenticated main .project-grid,
+body.app-auth-locked main .commitment-grid,
+body.app-authenticated main .commitment-grid{
+  justify-items:center!important;
+}
+body.app-auth-locked main .bem-card,
+body.app-authenticated main .bem-card{ align-items:center!important; }
+body.app-auth-locked main .bem-request-panel,
+body.app-authenticated main .bem-request-panel{ text-align:center!important; }
+body.app-auth-locked main .bem-request-panel>summary,
+body.app-authenticated main .bem-request-panel>summary{ text-align:center!important;list-style-position:inside!important; }
+body.app-auth-locked main .bem-request-content,
+body.app-authenticated main .bem-request-content,
+body.app-auth-locked main .bem-my-requests,
+body.app-authenticated main .bem-my-requests{ text-align:center!important; }
+body.app-auth-locked main .bem-request-form,
+body.app-authenticated main .bem-request-form{
+  margin-left:auto!important;margin-right:auto!important;text-align:center!important;
+}
+body.app-auth-locked main .bem-form-row,
+body.app-authenticated main .bem-form-row{ text-align:center!important; }
+body.app-auth-locked main .bem-request-form label,
+body.app-authenticated main .bem-request-form label{ text-align:center!important; }
+body.app-auth-locked main .bem-request-item,
+body.app-authenticated main .bem-request-item{
+  justify-content:center!important;align-items:center!important;text-align:center!important;flex-direction:column!important;
+}
+body.app-auth-locked main .auth-card,
+body.app-authenticated main .auth-card{ margin-left:auto!important;margin-right:auto!important;text-align:center!important; }
+body.app-auth-locked main .auth-form label,
+body.app-authenticated main .auth-form label{ text-align:center!important; }
+body.app-auth-locked main .auth-submit,
+body.app-authenticated main .auth-submit{ margin-left:auto!important;margin-right:auto!important; }
+body.app-auth-locked main .pelotas-panel .primary-btn,
+body.app-authenticated main .pelotas-panel .primary-btn{ display:table!important;margin:20px auto 0!important; }
+body.app-auth-locked main footer,
+body.app-authenticated main footer{ text-align:center!important; }
+@media(max-width:800px){
+  body.app-auth-locked main .hero-grid,
+  body.app-authenticated main .hero-grid{ grid-template-columns:1fr!important; }
+  body.app-auth-locked main .bem-request-item,
+  body.app-authenticated main .bem-request-item{ align-items:center!important; }
+}
