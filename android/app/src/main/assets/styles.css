@@ -954,3 +954,12 @@ footer small{
 footer small:last-child{
   margin-bottom:4px!important;
 }
+
+
+/* AVOVA GLOBAL 1.5.12 — alinhar o sino ao centro vertical do logo no cabeçalho de acesso. */
+@media(max-width:800px){
+  body.app-auth-locked .topbar .update-bell{
+    top:calc(max(76px,env(safe-area-inset-top,0px) + 56px) + 12px + 56px - 21px)!important;
+    transform:none!important;
+  }
+}
