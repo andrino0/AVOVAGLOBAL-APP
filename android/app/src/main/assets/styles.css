@@ -934,3 +934,22 @@ body.app-auth-locked main{min-height:0!important}
 .bem-quick-volunteer b{background:#52c9ec;color:#061a36}
 .bem-quick-card:hover,.bem-quick-card:focus-visible{transform:translateY(-3px);box-shadow:0 14px 34px #0006}
 @media(max-width:650px){.bem-quick-access{padding:34px 16px}.bem-quick-grid{grid-template-columns:1fr;gap:14px}.bem-quick-card{min-height:unset;padding:23px}.bem-quick-card strong{font-size:24px}}
+
+
+/* AVOVA GLOBAL — garante a leitura completa do rodapé em telas Android. */
+footer{
+  box-sizing:border-box!important;
+  width:100%!important;
+  padding-bottom:calc(38px + env(safe-area-inset-bottom, 0px))!important;
+  overflow:visible!important;
+}
+footer small{
+  display:block!important;
+  max-width:100%!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  line-height:1.5!important;
+}
+footer small:last-child{
+  margin-bottom:4px!important;
+}
