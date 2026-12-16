@@ -1069,3 +1069,66 @@ body.app-authenticated main footer{ text-align:center!important; }
   body.app-auth-locked main .bem-request-item,
   body.app-authenticated main .bem-request-item{ align-items:center!important; }
 }
+
+
+/* Ajustes finais de centralização para TV e PC — sem alterar o layout mobile. */
+@media(min-width:801px){
+ body.app-auth-locked main .bem-quick-card,
+ body.app-authenticated main .bem-quick-card{
+   align-items:center!important;
+   text-align:center!important;
+ }
+ body.app-auth-locked main .bem-quick-card>*,
+ body.app-authenticated main .bem-quick-card>*{
+   margin-left:auto!important;
+   margin-right:auto!important;
+   text-align:center!important;
+ }
+ body.app-auth-locked main .bem-quick-card b,
+ body.app-authenticated main .bem-quick-card b{
+   justify-content:center!important;
+ }
+ body.app-auth-locked main .join,
+ body.app-authenticated main .join{
+   flex-direction:column!important;
+   align-items:center!important;
+   justify-content:center!important;
+   text-align:center!important;
+   gap:18px!important;
+ }
+ body.app-auth-locked main .join>div,
+ body.app-authenticated main .join>div{
+   width:100%!important;
+   max-width:850px!important;
+   margin:0 auto!important;
+   text-align:center!important;
+ }
+ body.app-auth-locked main .join p,
+ body.app-authenticated main .join p{
+   margin-left:auto!important;
+   margin-right:auto!important;
+ }
+ body.app-auth-locked main .join>.primary-btn,
+ body.app-authenticated main .join>.primary-btn{
+   display:table!important;
+   margin:0 auto!important;
+ }
+ body.app-auth-locked main .participation-consent,
+ body.app-authenticated main .participation-consent{
+   width:fit-content!important;
+   max-width:100%!important;
+   margin-left:auto!important;
+   margin-right:auto!important;
+   justify-content:center!important;
+   text-align:center!important;
+ }
+ body.app-auth-locked main .auth-tabs,
+ body.app-authenticated main .auth-tabs{
+   justify-items:center!important;
+ }
+ body.app-auth-locked main .auth-tab,
+ body.app-authenticated main .auth-tab{
+   width:100%!important;
+   text-align:center!important;
+ }
+}
