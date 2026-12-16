@@ -179,8 +179,8 @@ jobs:
       - name: Publish official APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || 'v1.5.19' }}
-          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.5.19' }}
+          tag_name: ${{ inputs.release_tag || 'v1.6.0' }}
+          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.6.0' }}
           target_commitish: main
           files: android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
           make_latest: true
