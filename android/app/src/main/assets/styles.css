@@ -1126,3 +1126,5 @@ body.app-authenticated main footer{ text-align:center!important; }
    text-align:center!important;
  }
 }
+
+/* Gatilho de build 1.5.15: alinhamento do sino ao logo nos estados autenticado e não autenticado. */
