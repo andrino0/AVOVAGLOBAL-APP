@@ -6,7 +6,7 @@ on:
       release_tag:
         description: 'Tag da versão oficial'
         required: true
-        default: 'v1.5.17'
+        default: 'v1.5.19'
   push:
     branches:
       - main
@@ -62,6 +62,9 @@ jobs:
           test -n "$JS_VERSION"
           grep -q "status: \"approved\"" android/app/src/main/assets/bem-volunteers.js
           grep -q "avova_bem_auto_approve_volunteer" supabase/migrations/20261216010000_avova_bem_auto_approve_volunteers.sql
+          grep -q "data-approve-request" android/app/src/main/assets/bem-volunteers.js
+          grep -q "data-reject-request" android/app/src/main/assets/bem-volunteers.js
+          grep -q "AVOVA Bem: administração consulta solicitações" supabase/migrations/20261216020000_avova_bem_admin_request_review.sql
           test "$GRADLE_VERSION" = "$JS_VERSION"
           test "$MANIFEST_VERSION" = "$JS_VERSION"
           python3 - <<'PY'
@@ -171,8 +174,8 @@ jobs:
       - name: Publish official APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || 'v1.5.17' }}
-          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.5.17' }}
+          tag_name: ${{ inputs.release_tag || 'v1.5.19' }}
+          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.5.19' }}
           target_commitish: main
           files: android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
           make_latest: true

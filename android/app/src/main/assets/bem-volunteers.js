@@ -8,6 +8,9 @@
   const submit = form.querySelector('button[type="submit"]');
   const table = "avova_bem_volunteers";
   const requestsTable = "avova_bem_requests";
+  let lastAdminUser = null;
+  let previousPendingCount = null;
+  let adminRefreshTimer = null;
   const labels = {
     pending_review: "Cadastro recebido — ativação automática em andamento",
     approved: "Cadastro aprovado",
@@ -83,29 +86,35 @@
   async function loadAdminPanel(user) {
     const panel = document.getElementById("bemAdminPanel");
     if (!panel || user.app_metadata?.role !== "admin") return;
-    panel.hidden = false;
+    panel.hidden = false; lastAdminUser = user;
     const volunteerBox = document.getElementById("bemAdminVolunteers");
     const requestsBox = document.getElementById("bemAdminRequests");
-    const [{ data: volunteers, error: volunteerError }, { data: requests, error: requestError }] = await Promise.all([
+    const [{data:volunteers,error:volunteerError},{data:requests,error:requestError}] = await Promise.all([
       supabaseClient.from(table).select("id,city,phone,details,created_at,status").eq("status","pending_review").order("created_at"),
-      supabaseClient.from(requestsTable).select("id,utility_type,amount,due_date,city,created_at,payment_code").eq("status","pending_review").order("created_at")
+      supabaseClient.from(requestsTable).select("id,utility_type,amount,due_date,city,created_at,document_path,payment_code").eq("status","pending_review").order("created_at")
     ]);
-    if (volunteerError) volunteerBox.textContent = "Não foi possível carregar cadastros pendentes.";
-    else volunteerBox.innerHTML = volunteers?.length ? volunteers.map(v =>
-      '<article class="bem-request-item"><div><strong>' + escapeText(v.city) + '</strong><p>' +
-      escapeText(v.phone || "Sem telefone") + ' · ' + escapeText(v.details || "Sem observações") +
-      '</p><button type="button" data-approve-volunteer="' + escapeText(v.id) + '">Aprovar voluntário</button></div></article>'
-    ).join("") : "<p>Nenhum cadastro pendente.</p>";
-    if (requestError) requestsBox.textContent = "Não foi possível carregar solicitações pendentes.";
-    else requestsBox.innerHTML = requests?.length ? requests.map(r => {
-      const kind = r.utility_type === "agua" ? "Água" : "Energia elétrica";
-      const amount = Number(r.amount).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
-      const due = r.due_date ? new Date(r.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
-      return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
-        escapeText(r.city) + ' · Vencimento: ' + due +
-        (r.payment_code ? '</p><p><strong>Linha digitável:</strong> ' + escapeText(r.payment_code) : '</p><p>Código não informado') +
-        '</p><button type="button" data-release-request="' + escapeText(r.id) + '">Liberar para voluntários</button></div></article>';
-    }).join("") : "<p>Nenhuma conta aguardando análise.</p>";
+    const count = requests?.length || 0;
+    const countLabel=document.getElementById("bemAdminPendingCount"), bellBadge=document.getElementById("bemAdminPendingBadge");
+    if(countLabel)countLabel.textContent=String(count);
+    if(bellBadge){bellBadge.textContent=String(count);bellBadge.hidden=count===0;bellBadge.setAttribute("aria-label",count+" contas aguardando aprovação");}
+    if(previousPendingCount!==null&&count>previousPendingCount)show("Nova solicitação recebida: "+(count-previousPendingCount)+" conta(s) aguardando sua aprovação.","info");
+    previousPendingCount=count;
+    if(!adminRefreshTimer)adminRefreshTimer=window.setInterval(()=>{if(lastAdminUser)loadAdminPanel(lastAdminUser);},60000);
+    if(volunteerError)volunteerBox.textContent="Não foi possível carregar cadastros pendentes.";
+    else volunteerBox.innerHTML=volunteers?.length?volunteers.map(v=>'<article class="bem-request-item"><div><strong>'+escapeText(v.city)+'</strong><p>'+escapeText(v.phone||"Sem telefone")+' · '+escapeText(v.details||"Sem observações")+'</p><button type="button" data-approve-volunteer="'+escapeText(v.id)+'">Aprovar voluntário</button></div></article>').join(""):"<p>Nenhum cadastro pendente.</p>";
+    if(requestError)requestsBox.textContent="Não foi possível carregar solicitações pendentes. Verifique o acesso administrativo no Supabase.";
+    else if(requests?.length){
+      const cards=await Promise.all(requests.map(async r=>{
+        const kind=r.utility_type==="agua"?"Água":"Energia elétrica";
+        const amount=Number(r.amount).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+        const due=r.due_date?new Date(r.due_date+"T12:00:00").toLocaleDateString("pt-BR"):"—";
+        const paymentCodeHtml=r.payment_code ? '<p><strong>Linha digitável:</strong> ' + escapeText(r.payment_code) + '</p>' : '<p>Código não informado</p>';
+        let documentLink="<p>Documento privado indisponível para visualização neste momento.</p>";
+        if(r.document_path){const {data:signed,error:signedError}=await supabaseClient.storage.from("avova-bem-private").createSignedUrl(r.document_path,600);if(!signedError&&signed?.signedUrl)documentLink='<p><a href="'+escapeText(signed.signedUrl)+'" target="_blank" rel="noopener">Visualizar conta (link privado por 10 minutos)</a></p>';}
+        return '<article class="bem-request-item"><div><strong>'+kind+" · "+amount+'</strong><p>'+escapeText(r.city)+' · Vencimento: '+due+'</p>'+paymentCodeHtml+documentLink+'<p><button type="button" data-approve-request="'+escapeText(r.id)+'">APROVAR CONTA</button> <button type="button" data-reject-request="'+escapeText(r.id)+'">REJEITAR CONTA</button></p></div></article>';
+      }));
+      requestsBox.innerHTML=cards.join("");
+    }else requestsBox.innerHTML="<p>Nenhuma conta aguardando análise.</p>";
   }
   async function load() {
     if (typeof supabaseClient === "undefined" || !supabaseClient) {
@@ -268,29 +277,23 @@
       button.disabled = false;
     }
   });
-  document.getElementById("bemAdminPanel")?.addEventListener("click", async event => {
-    const approve = event.target.closest("[data-approve-volunteer]");
-    const release = event.target.closest("[data-release-request]");
-    if (!approve && !release) return;
-    const button = approve || release;
-    button.disabled = true;
-    try {
-      const targetTable = approve ? table : requestsTable;
-      const payload = approve
-        ? {status:"approved",updated_at:new Date().toISOString()}
-        : {status:"available",updated_at:new Date().toISOString()};
-      const targetId = approve ? approve.dataset.approveVolunteer : release.dataset.releaseRequest;
-      const { error } = await supabaseClient.from(targetTable).update(payload).eq("id",targetId);
-      if (error) throw error;
-      show(approve ? "Voluntário aprovado." : "Conta liberada para voluntários.", "success");
-      const user = await getUser();
-      await loadAdminPanel(user);
-      await load();
-    } catch (error) {
-      show(error.message || String(error), "error");
-    } finally {
-      button.disabled = false;
-    }
+  document.getElementById("bemAdminPanel")?.addEventListener("click",async event=>{
+    const approveVolunteer=event.target.closest("[data-approve-volunteer]"),approveRequest=event.target.closest("[data-approve-request]"),rejectRequest=event.target.closest("[data-reject-request]");
+    if(!approveVolunteer&&!approveRequest&&!rejectRequest)return;
+    const button=approveVolunteer||approveRequest||rejectRequest;button.disabled=true;
+    try{
+      if(approveRequest||rejectRequest){
+        const approving=Boolean(approveRequest),targetId=approving?approveRequest.dataset.approveRequest:rejectRequest.dataset.rejectRequest;
+        if(!confirm("Confirma que deseja "+(approving?"aprovar e liberar esta conta aos voluntários":"rejeitar esta solicitação")+"?"))return;
+        const {data,error}=await supabaseClient.from(requestsTable).update({status:approving?"available":"rejected",updated_at:new Date().toISOString()}).eq("id",targetId).eq("status","pending_review").select("id").maybeSingle();
+        if(error)throw error;if(!data)throw new Error("Esta conta já foi analisada ou não está mais pendente. Atualize o painel.");
+        show(approving?"Conta aprovada e liberada para voluntários.":"Solicitação rejeitada. Ela não será exibida aos voluntários.","success");
+      }else{
+        const {error}=await supabaseClient.from(table).update({status:"approved",updated_at:new Date().toISOString()}).eq("id",approveVolunteer.dataset.approveVolunteer);
+        if(error)throw error;show("Voluntário aprovado.","success");
+      }
+      const user=await getUser();await loadAdminPanel(user);await load();
+    }catch(error){show(error.message||String(error),"error");}finally{button.disabled=false;}
   });
   available?.addEventListener("click", async event => {
     const button = event.target.closest("[data-claim-request]");
@@ -315,6 +318,13 @@
       button.disabled = false;
     }
   });
+  const updateBell=document.getElementById("updateBell");
+  updateBell?.addEventListener("click",event=>{
+    const badge=document.getElementById("bemAdminPendingBadge");if(!badge||badge.hidden)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    const details=document.getElementById("quero-pagar-conta");if(details)details.open=true;
+    document.getElementById("bemAdminPanel")?.scrollIntoView({behavior:"smooth",block:"center"});
+  },true);
   if (typeof supabaseClient !== "undefined" && supabaseClient) {
     supabaseClient.auth.onAuthStateChange(() => { load(); });
     load();

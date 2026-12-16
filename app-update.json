@@ -1,6 +1,6 @@
 {
-  "version": "1.5.18",
+  "version": "1.5.19",
   "title": "Atualização disponível",
-  "message": "A versão 1.5.18 conecta o AVOVA GLOBAL ao novo banco de dados e ativa a aprovação automática de voluntários.",
-  "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.5.18/AVOVAGLOBAL.apk"
+  "message": "A versão 1.5.19 inclui painel administrativo para aprovar ou rejeitar contas do AVOVA Bem, com documentos privados.",
+  "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.5.19/AVOVAGLOBAL.apk"
 }
