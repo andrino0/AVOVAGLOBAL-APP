@@ -33,8 +33,8 @@ window.addEventListener("resize",updateFloatingMenu);
 updateFloatingMenu();
 
 // AVOVA GLOBAL — Supabase Auth (somente chave pública publishable no navegador).
-const SUPABASE_URL="https://bfuvuwgeedxnbgatbbbl.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY="sb_publishable_DNkdAF32JHr-YzKh0wc2_w_t10dmxrA";
+const SUPABASE_URL="https://rdhyqcyjrjwnhpwqygwx.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_q_YKY4L4ibvhvdJmD5g1nQ_8XMdi384";
 const authMessage=document.getElementById("authMessage");
 const authSignedOut=document.getElementById("authSignedOut");
 const authSignedIn=document.getElementById("authSignedIn");
@@ -143,7 +143,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.5.0";
+const AVOVA_APP_VERSION="1.5.8";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
