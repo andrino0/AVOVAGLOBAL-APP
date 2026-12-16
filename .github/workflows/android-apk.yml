@@ -6,7 +6,7 @@ on:
       release_tag:
         description: 'Tag da versão oficial'
         required: true
-        default: 'v1.5.14'
+        default: 'v1.5.15'
   push:
     branches:
       - main
@@ -107,7 +107,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/avova-signature.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/avova-badging.txt
-          grep -q "package: name='org.avovaglobal.app' versionCode='60' versionName='1.5.14'" /tmp/avova-badging.txt
+          grep -q "package: name='org.avovaglobal.app' versionCode='61' versionName='1.5.15'" /tmp/avova-badging.txt
           CURRENT_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' /tmp/avova-signature.txt)"
           test -n "$CURRENT_CERT"
           echo "APK package/version and signer certificate: $CURRENT_CERT"
@@ -126,7 +126,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$OLD_APK" | tee /tmp/avova-old-badging.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$NEW_APK" | tee /tmp/avova-new-badging.txt
           grep -q "package: name='org.avovaglobal.app' versionCode='54' versionName='1.5.8'" /tmp/avova-old-badging.txt
-          grep -q "package: name='org.avovaglobal.app' versionCode='60' versionName='1.5.14'" /tmp/avova-new-badging.txt
+          grep -q "package: name='org.avovaglobal.app' versionCode='61' versionName='1.5.15'" /tmp/avova-new-badging.txt
           OLD_CERT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$OLD_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}')"
           NEW_CERT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$NEW_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}')"
           test -n "$OLD_CERT"
@@ -167,8 +167,8 @@ jobs:
       - name: Publish official APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || 'v1.5.14' }}
-          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.5.14' }}
+          tag_name: ${{ inputs.release_tag || 'v1.5.15' }}
+          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.5.15' }}
           target_commitish: main
           files: android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
           make_latest: true
