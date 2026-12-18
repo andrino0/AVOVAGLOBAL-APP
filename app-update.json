@@ -1,7 +1,7 @@
 {
-  "version": "1.6.0",
-  "title": "Atualização em preparação",
-  "message": "A próxima versão está em validação. O aviso de atualização será ativado somente após a confirmação de estabilidade.",
-  "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.6.0/AVOVAGLOBAL.apk",
+  "version": "1.5.8",
+  "title": "AVOVA GLOBAL",
+  "message": "A versão 1.5.8 permanece como referência estável. A atualização 2.0.0 será anunciada somente após os testes finais.",
+  "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.5.8/AVOVAGLOBAL.apk",
   "enabled": false
 }
