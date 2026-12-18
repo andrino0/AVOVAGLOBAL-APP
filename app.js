@@ -164,7 +164,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.6.0";
+const AVOVA_APP_VERSION="2.0.0";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -204,3 +204,57 @@ if(updateBell&&updateNotice){
   closeUpdateNotice?.addEventListener("click",()=>{updateNotice.hidden=true;updateBell.setAttribute("aria-expanded","false");});
   checkAvovaUpdate();
 }
+
+
+// AVOVA GLOBAL 2.0.0 — mantém qualquer campo ativo visível sem saltos de rolagem.
+(function(){
+  let activeField=null;
+  let framePending=false;
+  let retryTimer=null;
+
+  function isFormField(element){
+    return element instanceof HTMLInputElement
+      || element instanceof HTMLTextAreaElement
+      || element instanceof HTMLSelectElement
+      || (element instanceof HTMLElement && element.isContentEditable);
+  }
+
+  function keepActiveFieldVisible(){
+    if(!activeField || !activeField.isConnected || framePending)return;
+    framePending=true;
+    requestAnimationFrame(()=>{
+      framePending=false;
+      if(!activeField || !activeField.isConnected)return;
+      const viewport=window.visualViewport;
+      const visibleTop=viewport ? viewport.offsetTop : 0;
+      const visibleBottom=viewport ? viewport.offsetTop+viewport.height : window.innerHeight;
+      const rect=activeField.getBoundingClientRect();
+      const margin=16;
+      let delta=0;
+      if(rect.bottom>visibleBottom-margin)delta=rect.bottom-(visibleBottom-margin);
+      else if(rect.top<visibleTop+margin)delta=rect.top-(visibleTop+margin);
+      if(Math.abs(delta)>1)window.scrollTo(window.scrollX,Math.max(0,window.scrollY+delta));
+    });
+  }
+
+  document.addEventListener("focusin",event=>{
+    if(!isFormField(event.target))return;
+    activeField=event.target;
+    keepActiveFieldVisible();
+    if(retryTimer)clearTimeout(retryTimer);
+    retryTimer=setTimeout(()=>{
+      retryTimer=null;
+      keepActiveFieldVisible();
+    },180);
+  },true);
+
+  document.addEventListener("focusout",event=>{
+    if(event.target!==activeField)return;
+    setTimeout(()=>{
+      if(document.activeElement!==activeField)activeField=null;
+    },100);
+  },true);
+
+  if(window.visualViewport)window.visualViewport.addEventListener("resize",keepActiveFieldVisible,{passive:true});
+  window.addEventListener("resize",keepActiveFieldVisible,{passive:true});
+})();
