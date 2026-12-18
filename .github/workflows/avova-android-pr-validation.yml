@@ -48,6 +48,29 @@ jobs:
       - name: Validate JavaScript syntax
         run: node --check android/app/src/main/assets/app.js
 
+      - name: Validate AVOVA 2.0.1 UI, version and update bell
+        shell: bash
+        run: |
+          set -euo pipefail
+          JS_VERSION="$(sed -n 's/.*AVOVA_APP_VERSION="\\([^"]*\\)".*/\\1/p' android/app/src/main/assets/app.js | head -n1)"
+          GRADLE_VERSION="$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" android/app/build.gradle | head -n1)"
+          MANIFEST_VERSION="$(python3 -c 'import json; print(json.load(open("app-update.json"))["version"])')"
+          test "$JS_VERSION" = "2.0.1"
+          test "$GRADLE_VERSION" = "$JS_VERSION"
+          test "$MANIFEST_VERSION" = "$JS_VERSION"
+          grep -Fq 'versionCode 67' android/app/build.gradle
+          grep -Fq 'const shouldShow=headerBottom<=0;' android/app/src/main/assets/app.js
+          grep -Fq 'bottom:calc(env(safe-area-inset-bottom,0px) + 82px)' android/app/src/main/assets/styles.css
+          grep -Fq 'body.app-auth-locked #floating-menu.visible' android/app/src/main/assets/styles.css
+          grep -Fq '#updateBell[hidden]' android/app/src/main/assets/styles.css
+          grep -Fq 'footer .footer-email' android/app/src/main/assets/styles.css
+          grep -Fq 'footer-email' android/app/src/main/assets/index.html
+          if grep -Fq 'footer-links' android/app/src/main/assets/index.html; then
+            echo "::error::Menu inferior duplicado ainda existe no APK."
+            exit 1
+          fi
+          grep -Fq '"version": "2.0.1"' app-update.json
+          echo "Versão, sino, menu flutuante, rodapé e manifesto 2.0.1 conferidos."
       - name: Validate legacy Supabase configuration and AVOVA Bem RLS
         shell: bash
         run: |
