@@ -12,9 +12,8 @@ function closeFloatingMenu(){
 function updateFloatingMenu(){
  if(!pageHeader||!floatingMenu)return;
  const headerBottom=pageHeader.getBoundingClientRect().bottom;
- const authLocked=document.body.classList.contains("app-auth-locked");
- // A navegação flutuante só assume quando o cabeçalho inteiro saiu da tela.
- const shouldShow=!authLocked && headerBottom<=0;
+ // O menu é de navegação e permanece disponível mesmo antes do login.
+ const shouldShow=headerBottom<=0;
  floatingMenu.classList.toggle("visible",shouldShow);
  if(!shouldShow)closeFloatingMenu();
 }
