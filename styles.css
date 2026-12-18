@@ -172,3 +172,9 @@ footer .footer-email{
   word-break:break-word;
 }
 footer{min-height:150px;padding-bottom:28px!important}
+
+
+/* 2.0.1 — respeita o estado hidden do sino e garante a navegação após o cabeçalho sair da tela. */
+#updateBell[hidden],.update-bell[hidden]{display:none!important}
+#floating-menu.visible{display:flex!important}
+@media(max-width:800px){#floating-menu.visible{bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important}#floating-menu-toggle{border-radius:5px!important}}
