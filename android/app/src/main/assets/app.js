@@ -217,7 +217,7 @@ async function checkAvovaUpdate(){
       const difference=(candidate[i]||0)-(installed[i]||0);
       if(difference!==0){comparison=difference;break;}
     }
-    avovaUpdateAvailable=comparison>0;
+    avovaUpdateAvailable=comparison>0 && update.enabled!==false;
     if(updateBellDot)updateBellDot.hidden=!avovaUpdateAvailable;
     if(updateDownloadButton){
       updateDownloadButton.hidden=!avovaUpdateAvailable;
