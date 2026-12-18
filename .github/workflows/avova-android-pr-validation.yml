@@ -58,8 +58,8 @@ jobs:
           grep -Fq "$PROJECT_URL" android/app/src/main/assets/app.js
           grep -Fq "$PUBLISHABLE_KEY" app.js
           grep -Fq "$PUBLISHABLE_KEY" android/app/src/main/assets/app.js
-          grep -Fq 'persistSession:true' app.js
-          grep -Fq 'persistSession:true' android/app/src/main/assets/app.js
+          grep -Eq 'persistSession:[[:space:]]*true' app.js
+          grep -Eq 'persistSession:[[:space:]]*true' android/app/src/main/assets/app.js
           grep -Fq 'status: "approved"' android/app/src/main/assets/bem-volunteers.js
           grep -Fq '20261216010000_avova_bem_auto_approve_volunteers.sql' <(find supabase/migrations -maxdepth 1 -type f -printf '%f\n')
           grep -Fq '20261216020000_avova_bem_admin_request_review.sql' <(find supabase/migrations -maxdepth 1 -type f -printf '%f\n')
