@@ -858,3 +858,13 @@ footer .footer-email{
   word-break:break-word;
 }
 footer{min-height:150px;padding-bottom:28px!important}
+
+
+/* AVOVA GLOBAL 2.0.1 — prevalece sobre regras antigas conflitantes do Android. */
+@media(max-width:800px){
+  #floating-menu.visible,body.app-auth-locked #floating-menu.visible{display:flex!important;position:fixed!important;right:14px!important;bottom:calc(env(safe-area-inset-bottom,0px) + 82px)!important;left:auto!important;top:auto!important;z-index:2147483000!important;pointer-events:auto!important;}
+  #floating-menu-toggle{width:auto!important;min-width:62px!important;max-width:none!important;height:48px!important;min-height:48px!important;max-height:48px!important;flex:0 0 48px!important;aspect-ratio:auto!important;padding:8px 11px!important;font-size:12px!important;border-radius:5px!important;}
+  #floating-menu-toggle:before{font-size:17px!important}
+  body.app-auth-locked #updateBell:not([hidden]){display:flex!important;position:absolute!important;top:20px!important;right:12px!important;}
+  #updateBell[hidden]{display:none!important}
+}
