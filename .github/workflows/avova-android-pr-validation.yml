@@ -63,6 +63,7 @@ jobs:
           test "$GRADLE_VERSION" = "$JS_VERSION"
           test "$MANIFEST_VERSION" = "$JS_VERSION"
           grep -Fq 'versionCode 68' android/app/build.gradle
+          grep -Fq "versionCode='68' versionName='2.0.1'" .github/workflows/android-apk.yml
           grep -Fq 'const shouldShow=headerBottom<=0;' android/app/src/main/assets/app.js
           grep -Fq 'bottom:calc(env(safe-area-inset-bottom,0px) + 82px)' android/app/src/main/assets/styles.css
           grep -Fq 'body.app-auth-locked #floating-menu.visible' android/app/src/main/assets/styles.css
