@@ -46,7 +46,11 @@ jobs:
           gradle-version: '8.9'
 
       - name: Validate JavaScript syntax
-        run: node --check android/app/src/main/assets/app.js
+        run: |
+          node --check app.js
+          node --check bem-volunteers.js
+          node --check android/app/src/main/assets/app.js
+          node --check android/app/src/main/assets/bem-volunteers.js
 
       - name: Validate AVOVA 2.0.1 UI, version and update bell
         shell: bash
@@ -65,6 +69,10 @@ jobs:
           grep -Fq '#updateBell[hidden]' android/app/src/main/assets/styles.css
           grep -Fq 'footer .footer-email' android/app/src/main/assets/styles.css
           grep -Fq 'footer-email' android/app/src/main/assets/index.html
+          grep -Fq 'Todos os cadastros de voluntários' android/app/src/main/assets/index.html
+          grep -Fq 'Todas as contas registradas' android/app/src/main/assets/index.html
+          grep -Fq 'createSignedUrl(r.document_path, 600)' android/app/src/main/assets/bem-volunteers.js
+          grep -Fq 'createSignedUrl(r.document_path, 600)' bem-volunteers.js
           if grep -Fq 'footer-links' android/app/src/main/assets/index.html; then
             echo "::error::Menu inferior duplicado ainda existe no APK."
             exit 1
