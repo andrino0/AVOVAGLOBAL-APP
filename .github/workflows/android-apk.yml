@@ -123,6 +123,17 @@ jobs:
           echo "Compatibilidade de atualização conferida: mesmo pacote, versionCode crescente e certificado idêntico."
           echo "Compatibilidade com a base estável 1.5.8 verificada por pacote, versão crescente e certificado."
           echo "O teste de instalação real em dispositivo continua pendente."
+          OLD_2_APK="$RUNNER_TEMP/AVOVAGLOBAL-2.0.0.apk"
+          curl --fail --location --silent --show-error \
+            "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v2.0.0/AVOVAGLOBAL.apk" \
+            --output "$OLD_2_APK"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$OLD_2_APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$OLD_2_APK" | tee /tmp/avova-2.0.0-badging.txt
+          grep -q "package: name='org.avovaglobal.app' versionCode='66' versionName='1.6.0'" /tmp/avova-2.0.0-badging.txt
+          OLD_2_CERT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$OLD_2_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}')"
+          test -n "$OLD_2_CERT"
+          test "$OLD_2_CERT" = "$NEW_CERT"
+          echo "Compatibilidade de atualização sobre 2.0.0 conferida: versionCode 66 e certificado idêntico."
  
       - name: Record APK size and SHA-256
         shell: bash
