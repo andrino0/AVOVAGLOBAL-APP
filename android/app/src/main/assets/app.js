@@ -218,6 +218,7 @@ async function checkAvovaUpdate(){
       if(difference!==0){comparison=difference;break;}
     }
     avovaUpdateAvailable=comparison>0 && update.enabled!==false;
+    if(updateBell)updateBell.hidden=!avovaUpdateAvailable;
     if(updateBellDot)updateBellDot.hidden=!avovaUpdateAvailable;
     if(updateDownloadButton){
       updateDownloadButton.hidden=!avovaUpdateAvailable;
@@ -230,7 +231,12 @@ async function checkAvovaUpdate(){
       if(updateNoticeTitle)updateNoticeTitle.textContent="AVOVA GLOBAL atualizado";
       if(updateNoticeText)updateNoticeText.textContent="Você está utilizando a versão "+AVOVA_APP_VERSION+".";
     }
-  }catch(error){console.warn("Não foi possível verificar atualizações do AVOVA GLOBAL.",error);}
+  }catch(error){
+    avovaUpdateAvailable=false;
+    if(updateBell)updateBell.hidden=true;
+    if(updateBellDot)updateBellDot.hidden=true;
+    console.warn("Não foi possível verificar atualizações do AVOVA GLOBAL.",error);
+  }
 }
 if(updateBell&&updateNotice){
   // O aviso é movido para o nível raiz do body para não herdar contexto de posicionamento.
@@ -248,8 +254,9 @@ if(updateBell&&updateNotice){
     updateNotice.style.setProperty("width",noticeWidth+"px","important");
     updateNotice.style.setProperty("max-width",noticeWidth+"px","important");
   };
-  const closeNotice=()=>{
+  const dismissUpdateBell=()=>{
     updateNotice.hidden=true;
+    updateBell.hidden=true;
     updateBell.setAttribute("aria-expanded","false");
   };
   updateBell.addEventListener("click",()=>{
@@ -264,7 +271,7 @@ if(updateBell&&updateNotice){
       positionUpdateNotice();
     }
   });
-  closeUpdateNotice?.addEventListener("click",closeNotice);
+  closeUpdateNotice?.addEventListener("click",dismissUpdateBell);
   window.addEventListener("resize",positionUpdateNotice,{passive:true});
   window.addEventListener("orientationchange",positionUpdateNotice,{passive:true});
   updateDownloadButton?.addEventListener("click",()=>{
@@ -282,6 +289,13 @@ if(updateBell&&updateNotice){
       updateDownloadButton.removeAttribute("aria-busy");
     }
   });
+  document.addEventListener("pointerdown",event=>{
+    if(updateBell.hidden)return;
+    if(updateBell.contains(event.target)||updateNotice.contains(event.target))return;
+    dismissUpdateBell();
+  },true);
+  window.addEventListener("scroll",dismissUpdateBell,{passive:true});
+  document.addEventListener("scroll",dismissUpdateBell,{passive:true,capture:true});
   checkAvovaUpdate();
   // Fecha somente quando há rolagem efetiva; não confunde arrasto/toque com scroll.
   window.addEventListener("scroll",closeNotice,{passive:true});
