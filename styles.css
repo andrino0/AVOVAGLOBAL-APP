@@ -150,3 +150,25 @@ footer{background:#031326;color:#C8D9E1}
 
 /* AVOVA: esconder botão de download quando o atributo hidden estiver ativo. */
 #updateDownloadButton[hidden]{display:none!important}
+
+
+/* AVOVA GLOBAL 2.0.1 — navegação mobile limpa e rodapé legível. */
+@media(max-width:800px){
+  .floating-menu{right:14px!important;bottom:82px!important;z-index:60!important}
+  .floating-menu-toggle{min-width:58px!important;min-height:48px!important;padding:8px 11px!important;border-radius:5px!important}
+  .update-bell{top:20px!important;right:12px!important;transform:none!important}
+}
+footer .footer-email{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  position:relative;
+  z-index:2;
+  margin:12px auto 0!important;
+  padding:4px 8px;
+  color:#52c9ec!important;
+  text-decoration:underline;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+footer{min-height:150px;padding-bottom:28px!important}
