@@ -166,7 +166,10 @@ async function checkAvovaUpdate(){
       const difference=(latest[i]||0)-(current[i]||0);
       if(difference!==0){comparison=difference;break;}
     }
-    avovaUpdateAvailable=comparison>0;
+
+    const enabled=update.enabled!==false;
+    avovaUpdateAvailable=enabled&&comparison>0;
+    if(updateBell)updateBell.hidden=!avovaUpdateAvailable;
     if(updateBellDot)updateBellDot.hidden=!avovaUpdateAvailable;
     if(updateDownloadButton){
       updateDownloadButton.hidden=!avovaUpdateAvailable;
