@@ -1,0 +1,154 @@
+name: AVOVA Bem PostgreSQL 17 validation
+
+on:
+  pull_request:
+    paths:
+      - "supabase/drafts/avova_bem_core_schema_draft.sql"
+      - "supabase/tests/avova_bem_rls_smoke.sql"
+      - ".github/workflows/avova-bem-postgres-validation.yml"
+  push:
+    branches:
+      - "feat/avova-bem-new-project-blueprint"
+    paths:
+      - "supabase/drafts/avova_bem_core_schema_draft.sql"
+      - ".github/workflows/avova-bem-postgres-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-schema:
+    name: Validate draft on clean PostgreSQL 17
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: avova_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d avova_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGDATABASE: avova_test
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare minimal Supabase-compatible auth and storage objects
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          create role anon nologin;
+          create role authenticated nologin;
+          create schema auth;
+          create schema storage;
+          create schema extensions;
+          create table auth.users (
+            id uuid primary key,
+            raw_user_meta_data jsonb not null default '{}'::jsonb
+          );
+          create function auth.uid()
+          returns uuid
+          language sql stable
+          as $$
+            select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+          $$;
+          create function auth.jwt()
+          returns jsonb
+          language sql stable
+          as $$
+            select coalesce(
+              nullif(current_setting('request.jwt.claims', true), '')::jsonb,
+              '{}'::jsonb
+            )
+          $$;
+          create table storage.buckets (
+            id text primary key,
+            name text not null,
+            public boolean not null default false,
+            file_size_limit bigint,
+            allowed_mime_types text[]
+          );
+          create table storage.objects (
+            id bigint generated always as identity primary key,
+            bucket_id text not null references storage.buckets(id),
+            name text not null
+          );
+          SQL
+
+      - name: Execute AVOVA Bem schema draft
+        run: psql -v ON_ERROR_STOP=1 -f supabase/drafts/avova_bem_core_schema_draft.sql
+
+      - name: Verify tables, RLS, policies and private bucket
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          do $$
+          declare
+            expected_tables text[] := array[
+              'profiles',
+              'avova_bem_volunteers',
+              'avova_bem_requests',
+              'avova_bem_documents',
+              'avova_bem_assignments',
+              'avova_bem_payments',
+              'avova_bem_audit_events'
+            ];
+            table_name text;
+            policy_count integer;
+          begin
+            foreach table_name in array expected_tables loop
+              if to_regclass('public.' || table_name) is null then
+                raise exception 'Missing expected table: %', table_name;
+              end if;
+              if not (
+                select relrowsecurity
+                from pg_class
+                where oid = to_regclass('public.' || table_name)
+              ) then
+                raise exception 'RLS is not enabled on %', table_name;
+              end if;
+            end loop;
+
+            select count(*) into policy_count
+            from pg_policies
+            where schemaname = 'public'
+              and tablename = any(expected_tables);
+            if policy_count < 10 then
+              raise exception 'Expected public RLS policies; found %', policy_count;
+            end if;
+
+            if not exists (
+              select 1 from storage.buckets
+              where id = 'avova-bem-private' and public = false
+                and file_size_limit = 8388608
+            ) then
+              raise exception 'Private AVOVA Bem bucket missing or misconfigured';
+            end if;
+
+            if not exists (
+              select 1 from pg_policies
+              where schemaname = 'storage'
+                and tablename = 'objects'
+                and policyname = 'avova_bem_storage_select_participants'
+            ) then
+              raise exception 'Storage participant read policy missing';
+            end if;
+          end
+          $$;
+
+          select 'PASS: PostgreSQL 17 schema, RLS, policies and private bucket verified' as result;
+          SQL
+
+
+      - name: Run isolated RLS access tests for four user roles
+        run: psql -v ON_ERROR_STOP=1 -f supabase/tests/avova_bem_rls_smoke.sql
