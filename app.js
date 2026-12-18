@@ -188,6 +188,7 @@ async function checkAvovaUpdate(){
       if(difference!==0){comparison=difference;break;}
     }
     avovaUpdateAvailable=comparison>0 && update.enabled!==false;
+    if(updateBell)updateBell.hidden=!avovaUpdateAvailable;
     if(updateBellDot)updateBellDot.hidden=!avovaUpdateAvailable;
     if(updateDownloadButton){
       updateDownloadButton.hidden=!avovaUpdateAvailable;
@@ -197,16 +198,33 @@ async function checkAvovaUpdate(){
       if(updateNoticeTitle)updateNoticeTitle.textContent=update.title||"Atualização do AVOVA GLOBAL";
       if(updateNoticeText)updateNoticeText.textContent=update.message||"Uma nova versão do aplicativo está disponível.";
     }
-  }catch(error){console.warn("Não foi possível verificar atualizações do AVOVA GLOBAL.",error);}
+  }catch(error){
+    avovaUpdateAvailable=false;
+    if(updateBell)updateBell.hidden=true;
+    if(updateBellDot)updateBellDot.hidden=true;
+    console.warn("Não foi possível verificar atualizações do AVOVA GLOBAL.",error);
+  }
 }
 if(updateBell&&updateNotice){
+  const dismissUpdateBell=()=>{
+    updateNotice.hidden=true;
+    updateBell.hidden=true;
+    updateBell.setAttribute("aria-expanded","false");
+  };
   updateBell.addEventListener("click",()=>{updateNotice.hidden=!updateNotice.hidden;updateBell.setAttribute("aria-expanded",String(!updateNotice.hidden));if(!updateNotice.hidden&&!avovaUpdateAvailable){if(updateNoticeTitle)updateNoticeTitle.textContent="AVOVA GLOBAL atualizado";if(updateNoticeText)updateNoticeText.textContent="Você está utilizando a versão "+AVOVA_APP_VERSION+".";if(updateDownloadButton)updateDownloadButton.hidden=true;}});
-  closeUpdateNotice?.addEventListener("click",()=>{updateNotice.hidden=true;updateBell.setAttribute("aria-expanded","false");});
+  closeUpdateNotice?.addEventListener("click",dismissUpdateBell);
+  document.addEventListener("pointerdown",event=>{
+    if(updateBell.hidden)return;
+    if(updateBell.contains(event.target)||updateNotice.contains(event.target))return;
+    dismissUpdateBell();
+  },true);
+  window.addEventListener("scroll",dismissUpdateBell,{passive:true});
+  document.addEventListener("scroll",dismissUpdateBell,{passive:true,capture:true});
   checkAvovaUpdate();
 }
 
 
-// AVOVA GLOBAL 2.0.0 — mantém qualquer campo ativo visível sem saltos de rolagem.
+ // AVOVA GLOBAL 2.0.0 — mantém qualquer campo ativo visível sem saltos de rolagem.
 (function(){
   let activeField=null;
   let framePending=false;
