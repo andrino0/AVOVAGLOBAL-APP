@@ -6,7 +6,7 @@ on:
       release_tag:
         description: 'Tag da versão oficial'
         required: true
-        default: 'v1.5.8'
+        default: 'v2.0.1'
   push:
     branches:
       - main
@@ -60,9 +60,9 @@ jobs:
           test -n "$JS_VERSION"
           test "$GRADLE_VERSION" = "$JS_VERSION"
           test "$MANIFEST_VERSION" = "$JS_VERSION"
-          grep -Fq '#floating-menu #floating-menu-toggle' android/app/src/main/assets/styles.css
-          grep -Fq 'border-radius:50%!important' android/app/src/main/assets/styles.css
-          grep -Fq '#mainNav{display:flex!important' android/app/src/main/assets/styles.css
+          grep -Fq '.floating-menu{right:14px!important;bottom:82px!important' android/app/src/main/assets/styles.css
+          grep -Fq 'border-radius:5px!important' android/app/src/main/assets/styles.css
+          grep -Fq 'footer .footer-email' android/app/src/main/assets/styles.css
           echo "Versão e regras de navegação mobile conferidas: $JS_VERSION"
       - name: Restore permanent signing key
         env:
@@ -94,7 +94,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/avova-signature.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/avova-badging.txt
-          grep -q "package: name='org.avovaglobal.app' versionCode='54' versionName='1.5.8'" /tmp/avova-badging.txt
+          grep -q "package: name='org.avovaglobal.app' versionCode='67' versionName='2.0.1'" /tmp/avova-badging.txt
           CURRENT_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' /tmp/avova-signature.txt)"
           test -n "$CURRENT_CERT"
           echo "APK package/version and signer certificate: $CURRENT_CERT"
@@ -112,7 +112,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$NEW_APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$OLD_APK" | tee /tmp/avova-old-badging.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$NEW_APK" | tee /tmp/avova-new-badging.txt
-          grep -q "package: name='org.avovaglobal.app' versionCode='53' versionName='1.5.7'" /tmp/avova-old-badging.txt
+          grep -q "package: name='org.avovaglobal.app' versionCode='54' versionName='1.5.8'" /tmp/avova-old-badging.txt
           grep -q "package: name='org.avovaglobal.app' versionCode='54' versionName='1.5.8'" /tmp/avova-new-badging.txt
           OLD_CERT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$OLD_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}')"
           NEW_CERT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$NEW_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}')"
@@ -154,8 +154,8 @@ jobs:
       - name: Publish official APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || 'v1.5.8' }}
-          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v1.5.6' }}
+          tag_name: ${{ inputs.release_tag || 'v2.0.1' }}
+          name: AVOVA GLOBAL ${{ inputs.release_tag || 'v2.0.1' }}
           target_commitish: main
           files: android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
           make_latest: true
