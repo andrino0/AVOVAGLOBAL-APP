@@ -180,6 +180,14 @@ async function checkAvovaUpdate(){
     const response=await fetch("https://andrino0.github.io/AVOVAGLOBAL-APP/app-update.json?ts="+Date.now(),{cache:"no-store"});
     if(!response.ok)throw new Error("manifesto indisponível");
     const update=await response.json();
+    if(update.enabled===false){
+      avovaUpdateAvailable=false;
+      if(updateBell)updateBell.hidden=true;
+      if(updateNotice)updateNotice.hidden=true;
+      if(updateBellDot)updateBellDot.hidden=true;
+      if(updateDownloadButton)updateDownloadButton.hidden=true;
+      return;
+    }
     const current=AVOVA_APP_VERSION.split(".").map(part=>Number.parseInt(part,10)||0);
     const latest=String(update.version||AVOVA_APP_VERSION).split(".").map(part=>Number.parseInt(part,10)||0);
     let comparison=0;
