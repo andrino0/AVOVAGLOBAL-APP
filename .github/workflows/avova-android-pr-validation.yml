@@ -52,8 +52,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          JS_VERSION="$(sed -n 's/.*AVOVA_APP_VERSION="\\([^"]*\\)".*/\\1/p' android/app/src/main/assets/app.js | head -n1)"
-          GRADLE_VERSION="$(sed -n "s/.*versionName '\\([^']*\\)'.*/\\1/p" android/app/build.gradle | head -n1)"
+          JS_VERSION="$(sed -n 's/.*AVOVA_APP_VERSION="\([^"]*\)".*/\1/p' android/app/src/main/assets/app.js | head -n1)"
+          GRADLE_VERSION="$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" android/app/build.gradle | head -n1)"
           MANIFEST_VERSION="$(python3 -c 'import json; print(json.load(open("app-update.json"))["version"])')"
           test "$JS_VERSION" = "2.0.1"
           test "$GRADLE_VERSION" = "$JS_VERSION"
