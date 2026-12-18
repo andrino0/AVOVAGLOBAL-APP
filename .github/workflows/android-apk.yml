@@ -96,7 +96,7 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/avova-signature.txt
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | tee /tmp/avova-badging.txt
-          grep -q "package: name='org.avovaglobal.app' versionCode='67' versionName='2.0.1'" /tmp/avova-badging.txt
+          grep -q "package: name='org.avovaglobal.app' versionCode='68' versionName='2.0.1'" /tmp/avova-badging.txt
           CURRENT_CERT="$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}' /tmp/avova-signature.txt)"
           test -n "$CURRENT_CERT"
           echo "APK package/version and signer certificate: $CURRENT_CERT"
@@ -129,7 +129,7 @@ jobs:
             --output "$OLD_2_APK"
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$OLD_2_APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$OLD_2_APK" | tee /tmp/avova-2.0.0-badging.txt
-          grep -q "package: name='org.avovaglobal.app' versionCode='66' versionName='1.6.0'" /tmp/avova-2.0.0-badging.txt
+          grep -q "package: name='org.avovaglobal.app' versionCode='67' versionName='2.0.0'" /tmp/avova-2.0.0-badging.txt
           OLD_2_CERT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$OLD_2_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2); exit}')"
           test -n "$OLD_2_CERT"
           test "$OLD_2_CERT" = "$NEW_CERT"
