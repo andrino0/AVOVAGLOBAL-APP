@@ -1,7 +1,7 @@
 {
-  "version": "1.5.8",
+  "version": "2.0.0",
   "title": "Atualização disponível",
-  "message": "A versão 1.6.0 reforça a persistência da sessão de acesso no Android e melhora a orientação em erros de login.",
-  "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.6.0/AVOVAGLOBAL.apk",
-  "enabled": false
+  "message": "Baixe a versão mais atualizada da AVOVA GLOBAL aqui!!!",
+  "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v2.0.0/AVOVAGLOBAL.apk",
+  "enabled": true
 }
