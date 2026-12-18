@@ -298,10 +298,6 @@ if(updateBell&&updateNotice){
   window.addEventListener("scroll",dismissUpdateBell,{passive:true});
   document.addEventListener("scroll",dismissUpdateBell,{passive:true,capture:true});
   checkAvovaUpdate();
-  // Fecha somente quando há rolagem efetiva; não confunde arrasto/toque com scroll.
-  window.addEventListener("scroll",closeNotice,{passive:true});
-  document.addEventListener("scroll",closeNotice,{passive:true,capture:true});
-  window.addEventListener("wheel",closeNotice,{passive:true});
 }
 
 // AVOVA GLOBAL 1.4.1 — botão flutuante circular acima da navegação Android.
