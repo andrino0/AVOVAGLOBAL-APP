@@ -1,6 +1,7 @@
 {
-  "version": "1.5.8",
+  "version": "2.0.1",
   "title": "Atualização disponível",
-  "message": "A versão 1.5.8 do AVOVA GLOBAL melhora o AVOVA Bem: visualização da conta com botão Voltar e linha digitável copiável.",
-  "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v1.5.8/AVOVAGLOBAL.apk"
+  "message": "A versão 2.0.1 corrige os menus, o sino de atualização e a navegação do AVOVA GLOBAL.",
+  "apk_url": "https://github.com/andrino0/AVOVAGLOBAL-APP/releases/download/v2.0.1/AVOVAGLOBAL.apk",
+  "enabled": true
 }
