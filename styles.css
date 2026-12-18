@@ -172,3 +172,6 @@ footer{background:#031326;color:#C8D9E1}
 /* AVOVA 2.0.0 — sino oculto quando a versão instalada está atualizada. */
 #updateBell[hidden]{display:none!important;visibility:hidden!important}
 #bottom-nav,.bottom-nav,.mobile-bottom-nav,.app-bottom-nav,.bottom-navigation{display:none!important}
+
+/* Remove a barra inferior duplicada de navegação (Início/Significado/Pilares/Compromissos/Minha conta). */
+nav:has(a[href*="compromiss" i]){display:none!important}
