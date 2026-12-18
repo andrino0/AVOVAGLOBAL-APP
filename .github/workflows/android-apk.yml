@@ -159,6 +159,6 @@ jobs:
         with:
           tag_name: ${{ inputs.release_tag || 'v2.0.1' }}
           name: AVOVA GLOBAL ${{ inputs.release_tag || 'v2.0.1' }}
-          target_commitish: main
+          target_commitish: ${{ github.sha }}
           files: android/app/build/outputs/apk/release/AVOVAGLOBAL.apk
           make_latest: true
