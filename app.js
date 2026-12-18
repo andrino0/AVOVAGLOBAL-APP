@@ -143,7 +143,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.5.0";
+const AVOVA_APP_VERSION="2.0.1";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -183,6 +183,10 @@ async function checkAvovaUpdate(){
 }
 if(updateBell&&updateNotice){
   updateBell.addEventListener("click",()=>{updateNotice.hidden=!updateNotice.hidden;updateBell.setAttribute("aria-expanded",String(!updateNotice.hidden));if(!updateNotice.hidden&&!avovaUpdateAvailable){if(updateNoticeTitle)updateNoticeTitle.textContent="AVOVA GLOBAL atualizado";if(updateNoticeText)updateNoticeText.textContent="Você está utilizando a versão "+AVOVA_APP_VERSION+".";if(updateDownloadButton)updateDownloadButton.hidden=true;}});
-  closeUpdateNotice?.addEventListener("click",()=>{updateNotice.hidden=true;updateBell.setAttribute("aria-expanded","false");});
+  const closeNotice=()=>{updateNotice.hidden=true;updateBell.setAttribute("aria-expanded","false");updateBell.hidden=true;};
+  closeUpdateNotice?.addEventListener("click",closeNotice);
+  window.addEventListener("scroll",closeNotice,{passive:true});
+  document.addEventListener("scroll",closeNotice,{passive:true,capture:true});
+  window.addEventListener("wheel",closeNotice,{passive:true});
   checkAvovaUpdate();
 }
