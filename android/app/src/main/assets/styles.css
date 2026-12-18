@@ -1128,3 +1128,18 @@ body.app-authenticated main footer{ text-align:center!important; }
 }
 
 /* Gatilho de build 1.5.15: alinhamento do sino ao logo nos estados autenticado e não autenticado. */
+
+/* AVOVA 2.0.0 — sino só para versões desatualizadas e menu igual ao site. */
+#updateBell[hidden]{display:none!important;visibility:hidden!important}
+@media(max-width:800px){
+  #floating-menu{bottom:calc(env(safe-area-inset-bottom,0px) + 18px)!important}
+  #floating-menu #floating-menu-toggle{
+    width:auto!important;min-width:112px!important;max-width:calc(100vw - 24px)!important;
+    height:auto!important;min-height:44px!important;max-height:none!important;
+    aspect-ratio:auto!important;flex:0 0 auto!important;border-radius:5px!important;
+  }
+}
+#bottom-nav,.bottom-nav,.mobile-bottom-nav,.app-bottom-nav,.bottom-navigation{display:none!important}
+
+/* Remove a barra inferior duplicada de navegação (Início/Significado/Pilares/Compromissos/Minha conta). */
+nav:has(a[href*="compromiss" i]){display:none!important}

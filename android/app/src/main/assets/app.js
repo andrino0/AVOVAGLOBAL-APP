@@ -173,7 +173,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.6.0";
+const AVOVA_APP_VERSION="2.0.0";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -217,7 +217,9 @@ async function checkAvovaUpdate(){
       const difference=(candidate[i]||0)-(installed[i]||0);
       if(difference!==0){comparison=difference;break;}
     }
-    avovaUpdateAvailable=comparison>0;
+    avovaUpdateAvailable=comparison>0 && update.enabled!==false;
+    if(updateBell)updateBell.hidden=!avovaUpdateAvailable;
+    if(avovaUpdateAvailable&&typeof alignUpdateBellWithLogo==="function")requestAnimationFrame(alignUpdateBellWithLogo);
     if(updateBellDot)updateBellDot.hidden=!avovaUpdateAvailable;
     if(updateDownloadButton){
       updateDownloadButton.hidden=!avovaUpdateAvailable;
@@ -230,7 +232,12 @@ async function checkAvovaUpdate(){
       if(updateNoticeTitle)updateNoticeTitle.textContent="AVOVA GLOBAL atualizado";
       if(updateNoticeText)updateNoticeText.textContent="Você está utilizando a versão "+AVOVA_APP_VERSION+".";
     }
-  }catch(error){console.warn("Não foi possível verificar atualizações do AVOVA GLOBAL.",error);}
+  }catch(error){
+    avovaUpdateAvailable=false;
+    if(updateBell)updateBell.hidden=true;
+    if(updateBellDot)updateBellDot.hidden=true;
+    console.warn("Não foi possível verificar atualizações do AVOVA GLOBAL.",error);
+  }
 }
 if(updateBell&&updateNotice){
   // O aviso é movido para o nível raiz do body para não herdar contexto de posicionamento.
@@ -248,8 +255,9 @@ if(updateBell&&updateNotice){
     updateNotice.style.setProperty("width",noticeWidth+"px","important");
     updateNotice.style.setProperty("max-width",noticeWidth+"px","important");
   };
-  const closeNotice=()=>{
+  const dismissUpdateBell=()=>{
     updateNotice.hidden=true;
+    updateBell.hidden=true;
     updateBell.setAttribute("aria-expanded","false");
   };
   updateBell.addEventListener("click",()=>{
@@ -264,7 +272,7 @@ if(updateBell&&updateNotice){
       positionUpdateNotice();
     }
   });
-  closeUpdateNotice?.addEventListener("click",closeNotice);
+  closeUpdateNotice?.addEventListener("click",dismissUpdateBell);
   window.addEventListener("resize",positionUpdateNotice,{passive:true});
   window.addEventListener("orientationchange",positionUpdateNotice,{passive:true});
   updateDownloadButton?.addEventListener("click",()=>{
@@ -282,11 +290,14 @@ if(updateBell&&updateNotice){
       updateDownloadButton.removeAttribute("aria-busy");
     }
   });
+  document.addEventListener("pointerdown",event=>{
+    if(updateBell.hidden)return;
+    if(updateBell.contains(event.target)||updateNotice.contains(event.target))return;
+    dismissUpdateBell();
+  },true);
+  window.addEventListener("scroll",dismissUpdateBell,{passive:true});
+  document.addEventListener("scroll",dismissUpdateBell,{passive:true,capture:true});
   checkAvovaUpdate();
-  // Fecha somente quando há rolagem efetiva; não confunde arrasto/toque com scroll.
-  window.addEventListener("scroll",closeNotice,{passive:true});
-  document.addEventListener("scroll",closeNotice,{passive:true,capture:true});
-  window.addEventListener("wheel",closeNotice,{passive:true});
 }
 
 // AVOVA GLOBAL 1.4.1 — botão flutuante circular acima da navegação Android.
@@ -294,50 +305,58 @@ if(updateBell&&updateNotice){
 // CI trigger: validate the corrected 1.4.0 Android release pipeline.
 
 
-// AVOVA GLOBAL 1.4.9 — reposiciona o campo ativo dentro da área realmente visível acima do teclado.
+// AVOVA GLOBAL 2.0.0 — mantém qualquer campo ativo visível sem saltos de rolagem.
 (function(){
-  let activeAuthField=null;
-  let scheduled=false;
-  function keepAuthFieldVisible(){
-    if(!activeAuthField || !activeAuthField.isConnected || scheduled)return;
-    scheduled=true;
+  let activeField=null;
+  let framePending=false;
+  let retryTimer=null;
+
+  function isFormField(element){
+    return element instanceof HTMLInputElement
+      || element instanceof HTMLTextAreaElement
+      || element instanceof HTMLSelectElement
+      || (element instanceof HTMLElement && element.isContentEditable);
+  }
+
+  function keepActiveFieldVisible(){
+    if(!activeField || !activeField.isConnected || framePending)return;
+    framePending=true;
     requestAnimationFrame(()=>{
-      scheduled=false;
-      if(!activeAuthField || !activeAuthField.isConnected)return;
+      framePending=false;
+      if(!activeField || !activeField.isConnected)return;
       const viewport=window.visualViewport;
       const visibleTop=viewport ? viewport.offsetTop : 0;
       const visibleBottom=viewport ? viewport.offsetTop+viewport.height : window.innerHeight;
-      const rect=activeAuthField.getBoundingClientRect();
-      const margin=24;
+      const rect=activeField.getBoundingClientRect();
+      const margin=16;
       let delta=0;
-      if(rect.bottom>visibleBottom-margin)delta=rect.bottom-visibleBottom+margin;
-      else if(rect.top<visibleTop+margin)delta=rect.top-visibleTop-margin;
-      if(delta!==0)window.scrollBy({top:delta,left:0,behavior:"smooth"});
-      // Segunda conferência após o WebView aplicar o recuo do teclado.
-      setTimeout(()=>{
-        if(!activeAuthField || !activeAuthField.isConnected)return;
-        const next=activeAuthField.getBoundingClientRect();
-        const bottom=window.visualViewport ? window.visualViewport.offsetTop+window.visualViewport.height : window.innerHeight;
-        if(next.bottom>bottom-margin)window.scrollBy({top:next.bottom-bottom+margin,left:0,behavior:"smooth"});
-      },180);
+      if(rect.bottom>visibleBottom-margin)delta=rect.bottom-(visibleBottom-margin);
+      else if(rect.top<visibleTop+margin)delta=rect.top-(visibleTop+margin);
+      if(Math.abs(delta)>1)window.scrollTo(window.scrollX,Math.max(0,window.scrollY+delta));
     });
   }
-  document.addEventListener("focusin",event=>{
-    const field=event.target;
-    if(!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement))return;
-    if(!field.closest("#signupForm,#loginForm,#updatePasswordForm"))return;
-    activeAuthField=field;
-    [80,180,350,600,900].forEach(delay=>setTimeout(keepAuthFieldVisible,delay));
-  },true);
-  document.addEventListener("focusout",event=>{
-    if(event.target===activeAuthField)setTimeout(()=>{if(document.activeElement!==activeAuthField)activeAuthField=null;},220);
-  },true);
-  if(window.visualViewport){
-    window.visualViewport.addEventListener("resize",()=>setTimeout(keepAuthFieldVisible,80),{passive:true});
-    window.visualViewport.addEventListener("scroll",()=>setTimeout(keepAuthFieldVisible,80),{passive:true});
-  }
-})();
 
+  document.addEventListener("focusin",event=>{
+    if(!isFormField(event.target))return;
+    activeField=event.target;
+    keepActiveFieldVisible();
+    if(retryTimer)clearTimeout(retryTimer);
+    retryTimer=setTimeout(()=>{
+      retryTimer=null;
+      keepActiveFieldVisible();
+    },180);
+  },true);
+
+  document.addEventListener("focusout",event=>{
+    if(event.target!==activeField)return;
+    setTimeout(()=>{
+      if(document.activeElement!==activeField)activeField=null;
+    },100);
+  },true);
+
+  if(window.visualViewport)window.visualViewport.addEventListener("resize",keepActiveFieldVisible,{passive:true});
+  window.addEventListener("resize",keepActiveFieldVisible,{passive:true});
+})();
 
 // Preserva a posição e os campos preenchidos ao alternar para outro aplicativo.
 // Senhas e arquivos não são armazenados; o estado fica somente nesta sessão da WebView.

@@ -168,3 +168,10 @@ footer{background:#031326;color:#C8D9E1}
 .bem-quick-card b{margin-top:auto;color:#69c59a;font-size:14px}
 .bem-menu-request,.bem-menu-volunteer{border-color:#69c59a!important}
 @media(max-width:650px){.bem-quick-access{padding:38px 18px}.bem-quick-grid{grid-template-columns:1fr}.bem-quick-card{min-height:190px;padding:21px}}
+
+/* AVOVA 2.0.0 — sino oculto quando a versão instalada está atualizada. */
+#updateBell[hidden]{display:none!important;visibility:hidden!important}
+#bottom-nav,.bottom-nav,.mobile-bottom-nav,.app-bottom-nav,.bottom-navigation{display:none!important}
+
+/* Remove a barra inferior duplicada de navegação (Início/Significado/Pilares/Compromissos/Minha conta). */
+nav:has(a[href*="compromiss" i]){display:none!important}

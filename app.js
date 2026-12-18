@@ -164,7 +164,7 @@ if(window.supabase?.createClient){
 
 
 // Versão instalada e aviso de atualização via manifesto remoto.
-const AVOVA_APP_VERSION="1.6.0";
+const AVOVA_APP_VERSION="2.0.0";
 const updateBell=document.getElementById("updateBell");
 const updateNotice=document.getElementById("updateNotice");
 const updateBellDot=document.getElementById("updateBellDot");
@@ -187,7 +187,9 @@ async function checkAvovaUpdate(){
       const difference=(latest[i]||0)-(current[i]||0);
       if(difference!==0){comparison=difference;break;}
     }
-    avovaUpdateAvailable=comparison>0;
+    avovaUpdateAvailable=comparison>0 && update.enabled!==false;
+    if(updateBell)updateBell.hidden=!avovaUpdateAvailable;
+    if(avovaUpdateAvailable&&typeof alignUpdateBellWithLogo==="function")requestAnimationFrame(alignUpdateBellWithLogo);
     if(updateBellDot)updateBellDot.hidden=!avovaUpdateAvailable;
     if(updateDownloadButton){
       updateDownloadButton.hidden=!avovaUpdateAvailable;
@@ -197,10 +199,81 @@ async function checkAvovaUpdate(){
       if(updateNoticeTitle)updateNoticeTitle.textContent=update.title||"Atualização do AVOVA GLOBAL";
       if(updateNoticeText)updateNoticeText.textContent=update.message||"Uma nova versão do aplicativo está disponível.";
     }
-  }catch(error){console.warn("Não foi possível verificar atualizações do AVOVA GLOBAL.",error);}
+  }catch(error){
+    avovaUpdateAvailable=false;
+    if(updateBell)updateBell.hidden=true;
+    if(updateBellDot)updateBellDot.hidden=true;
+    console.warn("Não foi possível verificar atualizações do AVOVA GLOBAL.",error);
+  }
 }
 if(updateBell&&updateNotice){
+  const dismissUpdateBell=()=>{
+    updateNotice.hidden=true;
+    updateBell.hidden=true;
+    updateBell.setAttribute("aria-expanded","false");
+  };
   updateBell.addEventListener("click",()=>{updateNotice.hidden=!updateNotice.hidden;updateBell.setAttribute("aria-expanded",String(!updateNotice.hidden));if(!updateNotice.hidden&&!avovaUpdateAvailable){if(updateNoticeTitle)updateNoticeTitle.textContent="AVOVA GLOBAL atualizado";if(updateNoticeText)updateNoticeText.textContent="Você está utilizando a versão "+AVOVA_APP_VERSION+".";if(updateDownloadButton)updateDownloadButton.hidden=true;}});
-  closeUpdateNotice?.addEventListener("click",()=>{updateNotice.hidden=true;updateBell.setAttribute("aria-expanded","false");});
+  closeUpdateNotice?.addEventListener("click",dismissUpdateBell);
+  document.addEventListener("pointerdown",event=>{
+    if(updateBell.hidden)return;
+    if(updateBell.contains(event.target)||updateNotice.contains(event.target))return;
+    dismissUpdateBell();
+  },true);
+  window.addEventListener("scroll",dismissUpdateBell,{passive:true});
+  document.addEventListener("scroll",dismissUpdateBell,{passive:true,capture:true});
   checkAvovaUpdate();
 }
+
+
+ // AVOVA GLOBAL 2.0.0 — mantém qualquer campo ativo visível sem saltos de rolagem.
+(function(){
+  let activeField=null;
+  let framePending=false;
+  let retryTimer=null;
+
+  function isFormField(element){
+    return element instanceof HTMLInputElement
+      || element instanceof HTMLTextAreaElement
+      || element instanceof HTMLSelectElement
+      || (element instanceof HTMLElement && element.isContentEditable);
+  }
+
+  function keepActiveFieldVisible(){
+    if(!activeField || !activeField.isConnected || framePending)return;
+    framePending=true;
+    requestAnimationFrame(()=>{
+      framePending=false;
+      if(!activeField || !activeField.isConnected)return;
+      const viewport=window.visualViewport;
+      const visibleTop=viewport ? viewport.offsetTop : 0;
+      const visibleBottom=viewport ? viewport.offsetTop+viewport.height : window.innerHeight;
+      const rect=activeField.getBoundingClientRect();
+      const margin=16;
+      let delta=0;
+      if(rect.bottom>visibleBottom-margin)delta=rect.bottom-(visibleBottom-margin);
+      else if(rect.top<visibleTop+margin)delta=rect.top-(visibleTop+margin);
+      if(Math.abs(delta)>1)window.scrollTo(window.scrollX,Math.max(0,window.scrollY+delta));
+    });
+  }
+
+  document.addEventListener("focusin",event=>{
+    if(!isFormField(event.target))return;
+    activeField=event.target;
+    keepActiveFieldVisible();
+    if(retryTimer)clearTimeout(retryTimer);
+    retryTimer=setTimeout(()=>{
+      retryTimer=null;
+      keepActiveFieldVisible();
+    },180);
+  },true);
+
+  document.addEventListener("focusout",event=>{
+    if(event.target!==activeField)return;
+    setTimeout(()=>{
+      if(document.activeElement!==activeField)activeField=null;
+    },100);
+  },true);
+
+  if(window.visualViewport)window.visualViewport.addEventListener("resize",keepActiveFieldVisible,{passive:true});
+  window.addEventListener("resize",keepActiveFieldVisible,{passive:true});
+})();
