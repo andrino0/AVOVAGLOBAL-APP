@@ -82,25 +82,69 @@
     panel.hidden = false;
     const volunteerBox = document.getElementById("bemAdminVolunteers");
     const requestsBox = document.getElementById("bemAdminRequests");
+    const requestStatusLabels = {
+      pending_review: "Aguardando análise",
+      available: "Disponível para voluntários",
+      claimed: "Assumida por voluntário",
+      paid: "Pagamento informado",
+      rejected: "Rejeitada",
+      cancelled: "Cancelada"
+    };
     const [{ data: volunteers, error: volunteerError }, { data: requests, error: requestError }] = await Promise.all([
-      supabaseClient.from(table).select("id,city,phone,details,created_at,status").eq("status","pending_review").order("created_at"),
-      supabaseClient.from(requestsTable).select("id,utility_type,amount,due_date,city,created_at").eq("status","pending_review").order("created_at")
+      supabaseClient.from(table)
+        .select("id,city,phone,details,created_at,status")
+        .order("created_at", { ascending: false }),
+      supabaseClient.from(requestsTable)
+        .select("id,utility_type,amount,due_date,city,created_at,status,payment_code,document_path")
+        .order("created_at", { ascending: false })
     ]);
-    if (volunteerError) volunteerBox.textContent = "Não foi possível carregar cadastros pendentes.";
-    else volunteerBox.innerHTML = volunteers?.length ? volunteers.map(v =>
-      '<article class="bem-request-item"><div><strong>' + escapeText(v.city) + '</strong><p>' +
-      escapeText(v.phone || "Sem telefone") + ' · ' + escapeText(v.details || "Sem observações") +
-      '</p><button type="button" data-approve-volunteer="' + escapeText(v.id) + '">Aprovar voluntário</button></div></article>'
-    ).join("") : "<p>Nenhum cadastro pendente.</p>";
-    if (requestError) requestsBox.textContent = "Não foi possível carregar solicitações pendentes.";
-    else requestsBox.innerHTML = requests?.length ? requests.map(r => {
-      const kind = r.utility_type === "agua" ? "Água" : "Energia elétrica";
-      const amount = Number(r.amount).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
-      const due = r.due_date ? new Date(r.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
-      return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
-        escapeText(r.city) + ' · Vencimento: ' + due +
-        '</p><button type="button" data-release-request="' + escapeText(r.id) + '">Liberar para voluntários</button></div></article>';
-    }).join("") : "<p>Nenhuma conta aguardando análise.</p>";
+    if (volunteerError) {
+      volunteerBox.textContent = "Não foi possível carregar os cadastros de voluntários. Verifique a permissão de leitura desta conta administradora.";
+    } else {
+      volunteerBox.innerHTML = volunteers?.length ? volunteers.map(v => {
+        const created = v.created_at ? new Date(v.created_at).toLocaleString("pt-BR") : "Data não informada";
+        const action = v.status === "pending_review"
+          ? '<button type="button" data-approve-volunteer="' + escapeText(v.id) + '">Aprovar voluntário</button>'
+          : "";
+        return '<article class="bem-request-item"><div><strong>' + escapeText(v.city || "Cidade não informada") + '</strong><p>' +
+          escapeText(v.phone || "Sem telefone") + ' · ' + escapeText(v.details || "Sem observações") +
+          '</p><p>Status: <strong>' + escapeText(labels[v.status] || v.status || "Não informado") + '</strong> · Cadastro: ' + escapeText(created) + '</p>' +
+          action + '</div></article>';
+      }).join("") : "<p>Nenhum cadastro de voluntário encontrado.</p>";
+    }
+    if (requestError) {
+      requestsBox.textContent = "Não foi possível carregar as contas registradas. Verifique a permissão de leitura desta conta administradora.";
+    } else {
+      const cards = await Promise.all((requests || []).map(async r => {
+        const kind = r.utility_type === "agua" ? "Água" : "Energia elétrica";
+        const amount = Number(r.amount).toLocaleString("pt-BR", {style:"currency",currency:"BRL"});
+        const due = r.due_date ? new Date(r.due_date + "T12:00:00").toLocaleDateString("pt-BR") : "—";
+        const created = r.created_at ? new Date(r.created_at).toLocaleString("pt-BR") : "Data não informada";
+        let documentLink = "<p>Documento não anexado.</p>";
+        if (r.document_path) {
+          const { data: signed, error: signedError } = await supabaseClient.storage
+            .from("avova-bem-private").createSignedUrl(r.document_path, 600);
+          if (!signedError && signed?.signedUrl) {
+            const docType = String(r.document_path).split(".").pop().toLowerCase();
+            documentLink = '<p><a href="' + escapeText(signed.signedUrl) + '" data-open-document="' + escapeText(signed.signedUrl) +
+              '" data-document-type="' + escapeText(docType) + '" target="_blank" rel="noopener">Abrir conta</a> <small>Documento privado · link válido por 10 minutos</small></p>';
+          } else {
+            documentLink = "<p>Documento privado; esta conta não recebeu permissão para visualizá-lo.</p>";
+          }
+        }
+        const paymentCode = r.payment_code
+          ? '<p><strong>Linha digitável:</strong> ' + escapeText(r.payment_code) + '</p>'
+          : "";
+        const action = r.status === "pending_review"
+          ? '<button type="button" data-release-request="' + escapeText(r.id) + '">Liberar para voluntários</button>'
+          : "";
+        return '<article class="bem-request-item"><div><strong>' + kind + " · " + amount + '</strong><p>' +
+          escapeText(r.city || "Cidade não informada") + ' · Vencimento: ' + due +
+          '</p><p>Status: <strong>' + escapeText(requestStatusLabels[r.status] || r.status || "Não informado") +
+          '</strong> · Recebida: ' + escapeText(created) + '</p>' + paymentCode + documentLink + action + '</div></article>';
+      }));
+      requestsBox.innerHTML = cards.length ? cards.join("") : "<p>Nenhuma conta registrada.</p>";
+    }
   }
   async function load() {
     if (typeof supabaseClient === "undefined" || !supabaseClient) {
