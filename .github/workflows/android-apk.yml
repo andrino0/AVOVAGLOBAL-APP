@@ -71,13 +71,13 @@ jobs:
           grep -q "AVOVA Bem: administração consulta solicitações" supabase/migrations/20261216020000_avova_bem_admin_request_review.sql
           test "$GRADLE_VERSION" = "$JS_VERSION"
           python3 - "$MANIFEST_VERSION" "$JS_VERSION" <<'PY'
-import sys
-def parts(value):
-    return tuple(int(part) for part in value.split("."))
-if parts(sys.argv[1]) > parts(sys.argv[2]):
-    raise SystemExit("O manifesto não pode anunciar uma versão superior ao APK.")
-print("Manifesto não anuncia versão mais nova que o APK; o sino será ativado após validação de estabilidade.")
-PY
+          import sys
+          def parts(value):
+              return tuple(int(part) for part in value.split("."))
+          if parts(sys.argv[1]) > parts(sys.argv[2]):
+              raise SystemExit("O manifesto não pode anunciar uma versão superior ao APK.")
+          print("Manifesto não anuncia versão mais nova que o APK; o sino será ativado após validação de estabilidade.")
+          PY
           python3 - <<'PY'
           from pathlib import Path
           import re
