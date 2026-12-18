@@ -219,6 +219,7 @@ async function checkAvovaUpdate(){
     }
     avovaUpdateAvailable=comparison>0 && update.enabled!==false;
     if(updateBell)updateBell.hidden=!avovaUpdateAvailable;
+    if(avovaUpdateAvailable&&typeof alignUpdateBellWithLogo==="function")requestAnimationFrame(alignUpdateBellWithLogo);
     if(updateBellDot)updateBellDot.hidden=!avovaUpdateAvailable;
     if(updateDownloadButton){
       updateDownloadButton.hidden=!avovaUpdateAvailable;
